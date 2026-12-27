@@ -104,7 +104,25 @@ export function App() {
   );
 
   return (
-    <div className={`flex min-h-screen flex-col ${lang === 'kn' ? 'font-kannada' : ''}`}>
+    <div
+      className={`relative flex min-h-screen flex-col ${
+        isAuthenticated ? 'bg-[#faf6ee]' : 'bg-[#faf6ee]'
+      } ${lang === 'kn' ? 'font-kannada' : ''}`}
+    >
+      {/* Light-theme Raichur landmark watermark background shown only after login */}
+      {isAuthenticated && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#faf6ee]"
+        >
+          <div
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.22] saturate-[0.85]"
+            style={{ backgroundImage: "url('/assets/raichur-landmark-bg.jpg')" }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/45 via-[#faf6ee]/30 to-[#f4ecdc]/55" />
+        </div>
+      )}
+
       <CivicHeader
         activeView={view}
         onNavigate={(nextView) => {
@@ -119,7 +137,7 @@ export function App() {
         onSignOut={handleSignOut}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-6">
+      <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-6">
         {!hydrated && (
           <div className="mb-4 rounded-xl border border-[#e2d8c5] bg-white px-4 py-2 text-xs text-[#4b5a53]">
             {lang === 'kn'
@@ -267,14 +285,16 @@ export function App() {
         )}
       </main>
 
-      <CivicFooter
-        lang={lang}
-        showNavLinks={Boolean(loggedInCitizen && !activeOfficer)}
-        onNavigate={(nextView) => {
-          setView(nextView);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-      />
+      <div className="relative z-10">
+        <CivicFooter
+          lang={lang}
+          showNavLinks={Boolean(loggedInCitizen && !activeOfficer)}
+          onNavigate={(nextView) => {
+            setView(nextView);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      </div>
     </div>
   );
 }
