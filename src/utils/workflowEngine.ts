@@ -227,11 +227,10 @@ export function createComplaintSubmission(
       id: makeId('evt'),
       timestamp: assignedAt,
       type: 'assigned',
-      actorName: 'Raichur Routing Engine',
+      actorName: 'Raichur Municipal Desk',
       actorRole: 'system',
-      publicSummaryEn: `Routed to ${department.nameEn} (${officer.name}, ${officer.designationEn}).`,
-      publicSummaryKn: `${department.nameKn} (${officer.name}) ಅವರಿಗೆ ಸ್ವಯಂ ನಿಯೋಜಿಸಲಾಗಿದೆ.`,
-      internalDetails: `Auto-routed via ward ${ward.number} (${ward.nameEn}) & category ${input.serviceCategory}. SLA response: ${sla.responseHours}h, resolution: ${sla.resolutionHours}h.`,
+      publicSummaryEn: `Assigned to ${department.nameEn} (${officer.name}).`,
+      publicSummaryKn: `${department.nameKn} (${officer.name}) ಅವರಿಗೆ ನಿಯೋಜಿಸಲಾಗಿದೆ.`,
       statusAfter: 'Assigned',
       escalationLevelAfter: 0,
       isPublic: true,
@@ -326,8 +325,8 @@ export function transitionComplaintStatus(params: {
 
   if (nextStatus === 'Acknowledged') {
     step = 'acknowledged';
-    publicSummaryEn = `Complaint acknowledged by ${actor.name} (${actor.designationEn}). Inspection scheduled.`;
-    publicSummaryKn = `${actor.name} ದೂರನ್ನು ಸ್ವೀಕರಿಸಿದ್ದಾರೆ. ಸ್ಥಳ ಪರಿಶೀಲನೆ ನಿಗದಿಯಾಗಿದೆ.`;
+    publicSummaryEn = `Complaint acknowledged by ${actor.name}.${note?.trim() ? ` Note: ${note.trim()}` : ''}`;
+    publicSummaryKn = `${actor.name} ದೂರನ್ನು ಸ್ವೀಕರಿಸಿದ್ದಾರೆ.${note?.trim() ? ` ಮಾಹಿತಿ: ${note.trim()}` : ''}`;
     detailEn = `Acknowledged by ${actor.name}.`;
     detailKn = `${actor.name} ದೂರನ್ನು ಸ್ವೀಕರಿಸಿದ್ದಾರೆ.`;
   } else if (nextStatus === 'In Progress') {
@@ -366,7 +365,6 @@ export function transitionComplaintStatus(params: {
     actorRole: actor.role,
     publicSummaryEn,
     publicSummaryKn,
-    internalDetails: note?.trim() || undefined,
     statusAfter: nextStatus,
     isPublic: true,
   };
@@ -412,9 +410,7 @@ export function reassignComplaintOfficer(params: {
     actorRole: actor.role,
     publicSummaryEn: `Complaint reassigned to ${targetOfficer.name} (${targetDept.nameEn}).`,
     publicSummaryKn: `ದೂರನ್ನು ${targetOfficer.name} (${targetDept.nameKn}) ಅವರಿಗೆ ಮರುನಿಯೋಜಿಸಲಾಗಿದೆ.`,
-    internalDetails: reason?.trim()
-      ? `Reassigned by ${actor.name} (${actor.role}): ${reason.trim()}`
-      : `Reassigned by ${actor.name} (${actor.role}).`,
+    internalDetails: reason?.trim() ? `Reason: ${reason.trim()}` : undefined,
     statusAfter: complaint.status === 'Submitted' ? 'Assigned' : complaint.status,
     isPublic: true,
   };
@@ -645,11 +641,10 @@ export function evaluateSlaAndEscalations(params: {
         id: makeId('evt'),
         timestamp: nowIso,
         type: 'reminder',
-        actorName: 'SLA Monitor',
+        actorName: 'Deadline Monitor',
         actorRole: 'system',
         publicSummaryEn: `Deadline reminder issued to ${currentOfficer.name} (${breachReasonEn}).`,
         publicSummaryKn: `${currentOfficer.name} ಅವರಿಗೆ ಗಡುವು ಎಚ್ಚರಿಕೆ ಕಳುಹಿಸಲಾಗಿದೆ (${breachReasonKn}).`,
-        internalDetails: `Automated SLA reminder triggered for ${currentOfficer.badgeId} (${currentOfficer.name}).`,
         escalationLevelAfter: cmp.escalationLevel,
         isPublic: true,
       };
@@ -684,11 +679,10 @@ export function evaluateSlaAndEscalations(params: {
         id: makeId('evt'),
         timestamp: escalationTime,
         type: 'escalated',
-        actorName: 'SLA Escalation Engine',
+        actorName: 'Escalation Desk',
         actorRole: 'system',
         publicSummaryEn: `Automatically escalated to ${ESCALATION_LABELS[nextLevel].en} (${nextOfficer.name}) because ${breachReasonEn.toLowerCase()}.`,
         publicSummaryKn: `${breachReasonKn} ಕಾರಣದಿಂದ ${ESCALATION_LABELS[nextLevel].kn} (${nextOfficer.name}) ಅವರಿಗೆ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ವರ್ಗಾಯಿಸಲಾಗಿದೆ.`,
-        internalDetails: `Escalated L${cmp.escalationLevel} → L${nextLevel} (${nextOfficer.badgeId}). New review deadlines granted.`,
         escalationLevelAfter: nextLevel,
         isPublic: true,
       };

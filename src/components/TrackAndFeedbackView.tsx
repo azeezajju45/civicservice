@@ -38,6 +38,21 @@ import {
   Star,
 } from 'lucide-react';
 
+const CITIZEN_STEP_LABELS: Record<string, string> = {
+  receipt: 'Submitted',
+  assigned: 'Assigned',
+  acknowledged: 'Acknowledged',
+  in_progress: 'In Progress',
+  resolved: 'Resolved',
+  reopened: 'Reopened',
+  rejected: 'Rejected',
+  closed: 'Closed',
+  reassigned: 'Reassigned',
+  reminder: 'Reminder',
+  escalated: 'Escalated',
+  status_updated: 'Status Update',
+};
+
 interface TrackAndFeedbackViewProps {
   lang: Language;
   complaints: ComplaintRecord[];
@@ -647,7 +662,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                     )}
                     <div>
                       <span className="font-bold text-[#17211d]">
-                        {n.channel} · {n.workflowStep}
+                        {n.channel} · {CITIZEN_STEP_LABELS[n.workflowStep] ?? n.workflowStep}
                       </span>
                       <p className="text-[#3f4f47]">
                         {lang === 'kn' ? n.messageKn : n.messageEn}
@@ -667,25 +682,21 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                         : 'bg-amber-100 text-amber-900'
                     }`}
                   >
-                    {n.deliveryStatus === 'gateway_sent'
+                    {n.deliveryStatus === 'gateway_sent' || n.deliveryStatus === 'manual_dispatched'
                       ? lang === 'kn'
-                        ? 'ಗೇಟ್‌ವೇ ಮೂಲಕ ಕಳುಹಿಸಲಾಗಿದೆ'
-                        : `Sent via ${n.providerName ?? 'Gateway'}`
-                      : n.deliveryStatus === 'manual_dispatched'
+                        ? 'ಕಳುಹಿಸಲಾಗಿದೆ'
+                        : 'Sent'
+                      : n.deliveryStatus === 'gateway_failed' || n.deliveryStatus === 'simulated_failed'
                       ? lang === 'kn'
-                        ? 'ಅಧಿಕಾರಿ ಸಾಧನದಿಂದ ಕಳುಹಿಸಲಾಗಿದೆ'
-                        : 'Sent via Officer Device'
-                      : n.deliveryStatus === 'gateway_failed'
-                      ? lang === 'kn'
-                        ? 'ಕಳುಹಿಸಲು ವಿಫಲವಾಗಿದೆ'
-                        : 'Gateway failed'
+                        ? 'ವಿಫಲವಾಗಿದೆ'
+                        : 'Failed'
                       : n.deliveryStatus === 'consent_withheld'
                       ? lang === 'kn'
                         ? 'ಸಮ್ಮತಿ ಇಲ್ಲ'
-                        : 'Consent declined'
+                        : 'Opted Out'
                       : lang === 'kn'
-                      ? 'ಮಾದರಿ ಲಾಗ್ (ಗೇಟ್‌ವೇ ಸಂಪರ್ಕವಿಲ್ಲ)'
-                      : 'Simulated log (gateway not set)'}
+                      ? 'ದಾಖಲಾಗಿದೆ'
+                      : 'Recorded'}
                   </span>
                 </div>
               ))}

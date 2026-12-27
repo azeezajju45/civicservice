@@ -110,6 +110,38 @@ interface OfficerDashboardProps {
 
 type OfficerSubTab = 'workbench' | 'notifications' | 'sla' | 'staff';
 
+const STEP_DISPLAY_LABELS: Record<string, string> = {
+  receipt: 'Submitted',
+  assigned: 'Assigned',
+  acknowledged: 'Acknowledged',
+  in_progress: 'In Progress',
+  resolved: 'Resolved',
+  reopened: 'Reopened',
+  rejected: 'Rejected',
+  closed: 'Closed',
+  reassigned: 'Reassigned',
+  reminder: 'Reminder',
+  escalated: 'Escalated',
+  status_updated: 'Status Update',
+};
+
+function formatTimelineActor(name: string): string {
+  if (name === 'Raichur Routing Engine') return 'Raichur Municipal Desk';
+  if (name === 'SLA Monitor') return 'Deadline Monitor';
+  if (name === 'SLA Escalation Engine') return 'Escalation Desk';
+  return name;
+}
+
+function isRedundantSystemInternalDetail(detail?: string): boolean {
+  if (!detail) return true;
+  return (
+    detail.startsWith('Auto-routed via ward') ||
+    detail.startsWith('Automated SLA reminder') ||
+    detail.startsWith('Escalated L') ||
+    detail.startsWith('Reassigned by ')
+  );
+}
+
 export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
   lang,
   complaints,
@@ -282,12 +314,10 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
       );
       setActionFeedback(
         lang === 'kn'
-          ? `ಸ್ಥಿತಿಯನ್ನು ${STATUS_LABELS[nextStatus].kn} ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ ಮತ್ತು SMS/WhatsApp ಅಧಿಸೂಚನೆ ${
-              sentViaServer ? 'ಗೇಟ್‌ವೇ ಮೂಲಕ ಕಳುಹಿಸಲಾಗಿದೆ' : 'ಮಾದರಿ ಲಾಗ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ'
-            }.`
+          ? `ಸ್ಥಿತಿಯನ್ನು ${STATUS_LABELS[nextStatus].kn} ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ.`
           : sentViaServer
-          ? `Status updated to ${nextStatus}; SMS & WhatsApp dispatched via server gateway (check Notification Log for carrier status).`
-          : `Status updated to ${nextStatus}; SMS & WhatsApp recorded in Notification Log (prototype mode — add SMS/WhatsApp keys in Vercel env vars for live phone delivery).`
+          ? `Status updated to ${nextStatus}; SMS & WhatsApp sent to citizen.`
+          : `Status updated to ${nextStatus}. Citizen SMS & WhatsApp update recorded.`
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Status update failed');
@@ -990,18 +1020,15 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
 
                     <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3.5 text-xs space-y-1.5">
                       <p className="font-bold uppercase tracking-wider text-[#5e6d65]">
-                        {lang === 'kn' ? 'ಸ್ಥಳ ಮತ್ತು ಗಡುವು' : 'Location & SLA Deadlines'}
+                        {lang === 'kn' ? 'ಸ್ಥಳ ಮತ್ತು ಗಡುವು' : 'Location & Deadline'}
                       </p>
                       <LocationSourceBadge source={selectedComplaint.location.source} lang={lang} />
-                      <p className="font-mono text-[11px] text-[#17211d]">
-                        {selectedComplaint.location.lat.toFixed(6)}° N,{' '}
-                        {selectedComplaint.location.lng.toFixed(6)}° E
-                      </p>
-                      <p className="text-[#4b5a53]">
+                      <p className="font-medium text-[#17211d]">
                         {selectedComplaint.wardName} · {selectedComplaint.nearbyLandmark}
                       </p>
                       <p className="text-[11px] text-[#7f1d1d]">
-                        Ack SLA: {new Date(selectedComplaint.responseDeadlineAt).toLocaleString()}
+                        {lang === 'kn' ? 'ಪರಿಹಾರ ಗಡುವು: ' : 'Due by: '}
+                        {new Date(selectedComplaint.resolutionDeadlineAt).toLocaleString()}
                       </p>
                     </div>
                   </div>
@@ -1033,7 +1060,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                               />
                               <p className="truncate text-[10px] text-[#4b5a53]">
                                 {formatBytes(p.compressedSizeBytes)}{' '}
-                                {p.exifGps ? '· EXIF GPS' : ''}
+                                {p.exifGps ? '· Photo GPS' : ''}
                               </p>
                             </div>
                           ))}
@@ -1292,36 +1319,43 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                     </form>
                   </div>
 
-                  {/* Full Staff Audit Timeline + Per-Ticket Notification Log */}
+                  {/* Activity Timeline + Per-Ticket Notification Log */}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="rounded-xl border border-[#e2d8c5] bg-white/70 p-3.5">
                       <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0f5132]">
-                        {lang === 'kn' ? 'ಸಂಪೂರ್ಣ ಲೆಕ್ಕಪರಿಶೋಧನಾ ಕಾಲಾನುಕ್ರಮ' : 'Full Audit Timeline'}
+                        {lang === 'kn' ? 'ಪ್ರಗತಿ ಕಾಲಾನುಕ್ರಮ' : 'Activity Timeline'}
                       </h4>
                       <ol className="mt-2.5 max-h-60 space-y-2.5 overflow-y-auto border-l-2 border-[#c6922c]/60 pl-3 text-xs">
-                        {selectedComplaint.timeline.map((evt) => (
-                          <li key={evt.id}>
-                            <p className="font-semibold text-[#17211d]">
-                              {evt.type === 'internal_note'
-                                ? `[INTERNAL] ${evt.internalDetails}`
-                                : lang === 'kn'
-                                ? evt.publicSummaryKn
-                                : evt.publicSummaryEn}
-                            </p>
-                            {evt.internalDetails && evt.type !== 'internal_note' && (
-                              <p className="text-[11px] text-[#7f1d1d]">{evt.internalDetails}</p>
-                            )}
-                            <p className="text-[10px] text-[#5e6d65]">
-                              {evt.actorName} · {new Date(evt.timestamp).toLocaleString()}
-                            </p>
-                          </li>
-                        ))}
+                        {selectedComplaint.timeline.map((evt) => {
+                          const mainText =
+                            evt.type === 'internal_note'
+                              ? `[Internal] ${evt.internalDetails}`
+                              : lang === 'kn'
+                              ? evt.publicSummaryKn
+                              : evt.publicSummaryEn;
+                          const showExtraDetail =
+                            evt.type === 'reassigned' &&
+                            evt.internalDetails &&
+                            !isRedundantSystemInternalDetail(evt.internalDetails);
+                          return (
+                            <li key={evt.id}>
+                              <p className="font-semibold text-[#17211d]">{mainText}</p>
+                              {showExtraDetail && (
+                                <p className="text-[11px] text-[#5e6d65]">{evt.internalDetails}</p>
+                              )}
+                              <p className="text-[10px] text-[#5e6d65]">
+                                {formatTimelineActor(evt.actorName)} ·{' '}
+                                {new Date(evt.timestamp).toLocaleString()}
+                              </p>
+                            </li>
+                          );
+                        })}
                       </ol>
                     </div>
 
                     <div className="rounded-xl border border-[#e2d8c5] bg-white/70 p-3.5">
                       <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0f5132]">
-                        {lang === 'kn' ? 'ಈ ದೂರಿನ ಅಧಿಸೂಚನೆ ಇತಿಹಾಸ' : 'Ticket Notification History'}
+                        {lang === 'kn' ? 'ಈ ದೂರಿನ ಅಧಿಸೂಚನೆ ಇತಿಹಾಸ' : 'Ticket Notifications'}
                       </h4>
                       <div className="mt-2.5 max-h-60 space-y-2 overflow-y-auto text-xs">
                         {notifications
@@ -1333,18 +1367,31 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                             >
                               <div className="flex items-center justify-between font-bold">
                                 <span>
-                                  {n.channel} · {n.workflowStep}
+                                  {n.channel} · {STEP_DISPLAY_LABELS[n.workflowStep] ?? n.workflowStep}
                                 </span>
                                 <span
                                   className={
-                                    n.deliveryStatus === 'simulated_failed'
+                                    n.deliveryStatus === 'gateway_sent' ||
+                                    n.deliveryStatus === 'manual_dispatched'
+                                      ? 'text-emerald-800'
+                                      : n.deliveryStatus === 'simulated_failed' ||
+                                        n.deliveryStatus === 'gateway_failed'
                                       ? 'text-red-700'
                                       : n.deliveryStatus === 'consent_withheld'
                                       ? 'text-slate-600'
                                       : 'text-amber-800'
                                   }
                                 >
-                                  {n.deliveryStatus}
+                                  {n.deliveryStatus === 'gateway_sent'
+                                    ? 'Sent'
+                                    : n.deliveryStatus === 'manual_dispatched'
+                                    ? 'Sent (Device)'
+                                    : n.deliveryStatus === 'gateway_failed' ||
+                                      n.deliveryStatus === 'simulated_failed'
+                                    ? 'Failed'
+                                    : n.deliveryStatus === 'consent_withheld'
+                                    ? 'Opted Out'
+                                    : 'Recorded'}
                                 </span>
                               </div>
                               <p className="mt-1 text-[11px] text-[#3f4f47]">
@@ -1518,7 +1565,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       {n.trackingNumber}
                     </span>
                     <span className="rounded bg-[#f2ead9] px-2 py-0.5 font-semibold text-[#5c3d04]">
-                      step: {n.workflowStep}
+                      {STEP_DISPLAY_LABELS[n.workflowStep] ?? n.workflowStep}
                     </span>
                     <span className="font-mono text-[#4b5a53]">{n.recipientPhone}</span>
                   </div>
@@ -1538,16 +1585,16 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       }`}
                     >
                       {n.deliveryStatus === 'gateway_sent'
-                        ? `Sent via ${n.providerName ?? 'Gateway'}`
+                        ? `Sent (${n.providerName ?? 'Gateway'})`
                         : n.deliveryStatus === 'manual_dispatched'
-                        ? 'Sent via Officer Device'
+                        ? 'Sent via Device'
                         : n.deliveryStatus === 'gateway_failed'
-                        ? 'Gateway Delivery Failed'
+                        ? 'Delivery Failed'
                         : n.deliveryStatus === 'simulated_sent'
-                        ? 'Simulated Log (Not Sent via Carrier)'
+                        ? 'Recorded Locally'
                         : n.deliveryStatus === 'simulated_failed'
-                        ? 'Simulated Failure'
-                        : 'Consent Withheld'}
+                        ? 'Failed'
+                        : 'Opted Out'}
                     </span>
 
                     {n.consentGranted && n.deliveryStatus !== 'gateway_sent' && (
@@ -1610,7 +1657,8 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                   <p className="mt-1 font-semibold text-red-800">Reason: {n.failureReason}</p>
                 )}
                 <p className="mt-1 text-[11px] text-[#5e6d65]">
-                  {new Date(n.createdAt).toLocaleString()} · Retries: {n.retryCount}
+                  {new Date(n.createdAt).toLocaleString()}
+                  {n.retryCount > 0 ? ` · Retries: ${n.retryCount}` : ''}
                 </p>
               </div>
             ))}

@@ -25,7 +25,7 @@ import {
   processUploadedPhoto,
 } from '../utils/exifGps';
 import { createGeotaggedSampleJpegFile } from '../utils/sampleExifGenerator';
-import { extractLast10Digits, getSlaRule } from '../utils/workflowEngine';
+import { extractLast10Digits } from '../utils/workflowEngine';
 import { ServiceCategoryIcon } from './CivicIcons';
 import { RaichurMap } from './RaichurMap';
 import { LocationSourceBadge } from './StatusBadges';
@@ -94,7 +94,7 @@ const URGENCY_OPTIONS: Array<{ value: PriorityLevel; labelEn: string; labelKn: s
 export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
   lang,
   initialCategory,
-  slaRules,
+  slaRules: _slaRules,
   officers,
   loggedInCitizen = null,
   onOpenCitizenAuth,
@@ -506,7 +506,6 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
   ];
 
   const routingPreview = routeComplaintToDepartmentAndOfficer(serviceCategory, wardId, officers);
-  const slaPreview = getSlaRule(slaRules, serviceCategory, priority);
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -1030,7 +1029,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
             <p className="text-[#0f5132] font-semibold">
               {lang === 'kn' ? 'ಹಂಚಿಕೆ: ' : 'Assigned to: '}
               {lang === 'kn' ? routingPreview.department.nameKn : routingPreview.department.nameEn}{' '}
-              ({routingPreview.officer.name}) · Target: {slaPreview.resolutionHours}h
+              ({routingPreview.officer.name})
             </p>
           </div>
         </div>

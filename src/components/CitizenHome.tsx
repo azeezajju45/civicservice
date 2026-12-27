@@ -145,11 +145,12 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
                     {n.channel} · {n.trackingNumber}
                   </span>
                   <span className="ml-2 rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-bold text-[#5c3d04]">
-                    {n.deliveryStatus === 'gateway_sent'
-                      ? 'Sent to Phone'
+                    {n.deliveryStatus === 'gateway_sent' ||
+                    n.deliveryStatus === 'manual_dispatched'
+                      ? 'Sent'
                       : n.deliveryStatus === 'gateway_failed'
-                      ? 'Delivery Failed'
-                      : 'In-App Prototype Log'}
+                      ? 'Failed'
+                      : 'Recorded'}
                   </span>
                   <p className="mt-1 text-[#2b3932]">
                     {lang === 'kn' ? n.messageKn : n.messageEn}

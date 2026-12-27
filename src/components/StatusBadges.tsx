@@ -83,11 +83,11 @@ export const LocationSourceBadge: React.FC<{ source: LocationSource; lang: Langu
         <Camera className="h-3.5 w-3.5" />
         {source === 'photo_exif_conflict_resolved'
           ? lang === 'kn'
-            ? 'ಫೋಟೋ EXIF ಜಿಪಿಎಸ್ (ಪರಿಹರಿಸಿದ ಆಯ್ಕೆ)'
-            : 'From Photo EXIF GPS (Selected)'
+            ? 'ಫೋಟೋದಿಂದ ಆಯ್ಕೆ ಮಾಡಿದ ಸ್ಥಳ'
+            : 'Selected Photo Location'
           : lang === 'kn'
-          ? 'ಅಪ್‌ಲೋಡ್ ಮಾಡಿದ ಫೋಟೋ EXIF ನಿಂದ ಪತ್ತೆಯಾಗಿದೆ'
-          : 'Detected from Uploaded Photo EXIF'}
+          ? 'ಫೋಟೋದಿಂದ ಪತ್ತೆಯಾದ ಸ್ಥಳ'
+          : 'From Photo Location'}
       </span>
     );
   }
@@ -95,14 +95,14 @@ export const LocationSourceBadge: React.FC<{ source: LocationSource; lang: Langu
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-900">
         <Locate className="h-3.5 w-3.5" />
-        {lang === 'kn' ? 'ಫೋನ್ / ಸಾಧನದ GPS' : 'From Device GPS'}
+        {lang === 'kn' ? 'ಫೋನ್ ಸ್ಥಳ (GPS)' : 'Current Location'}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
       <MapPin className="h-3.5 w-3.5" />
-      {lang === 'kn' ? 'ನಾಗರಿಕರಿಂದ ಕೈಯಾರೆ ಗುರುತಿಸಿದ ಪಿನ್' : 'Manual Map Pin'}
+      {lang === 'kn' ? 'ನಕ್ಷೆಯಲ್ಲಿ ಗುರುತಿಸಿದ ಸ್ಥಳ' : 'Map Pin'}
     </span>
   );
 };
