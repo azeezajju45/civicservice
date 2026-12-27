@@ -654,14 +654,33 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 text-[11px] font-medium text-[#5e6d65]">
-                    {n.deliveryStatus === 'consent_withheld'
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      n.deliveryStatus === 'gateway_sent'
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : n.deliveryStatus === 'gateway_failed' ||
+                          n.deliveryStatus === 'simulated_failed'
+                        ? 'bg-red-100 text-red-900'
+                        : n.deliveryStatus === 'consent_withheld'
+                        ? 'bg-slate-100 text-slate-600'
+                        : 'bg-amber-100 text-amber-900'
+                    }`}
+                  >
+                    {n.deliveryStatus === 'gateway_sent'
+                      ? lang === 'kn'
+                        ? 'ಗೇಟ್‌ವೇ ಮೂಲಕ ಕಳುಹಿಸಲಾಗಿದೆ'
+                        : `Sent via ${n.providerName ?? 'Gateway'}`
+                      : n.deliveryStatus === 'gateway_failed'
+                      ? lang === 'kn'
+                        ? 'ಕಳುಹಿಸಲು ವಿಫಲವಾಗಿದೆ'
+                        : 'Gateway failed'
+                      : n.deliveryStatus === 'consent_withheld'
                       ? lang === 'kn'
                         ? 'ಸಮ್ಮತಿ ಇಲ್ಲ'
                         : 'Consent declined'
                       : lang === 'kn'
-                      ? 'ಮಾದರಿ ಲಾಗ್'
-                      : 'Simulated log'}
+                      ? 'ಮಾದರಿ ಲಾಗ್ (ಗೇಟ್‌ವೇ ಸಂಪರ್ಕವಿಲ್ಲ)'
+                      : 'Simulated log (gateway not set)'}
                   </span>
                 </div>
               ))}

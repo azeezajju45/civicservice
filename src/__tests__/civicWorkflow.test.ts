@@ -27,6 +27,7 @@ import {
   saveCitizenSessionId,
   saveOfficerSessionId,
 } from '../store/civicStore';
+import { dispatchNotificationsViaGateway } from '../utils/notificationDispatcher';
 
 describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
   it('extracts embedded EXIF GPS from original JPEG before compression and flags conflicting multi-photo GPS', async () => {
@@ -406,5 +407,60 @@ describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
       password: 'StaffPass99',
     });
     expect(reactivated.accountStatus).toBe('active');
+  });
+
+  it('dispatches SMS and WhatsApp progress updates and updates gateway delivery statuses when /api/notify is configured', async () => {
+    const initial = await civicStore.resetToDemoSeed();
+    // c2 (RCR-2026-1002) is already In Progress; officer sends a new progress update
+    const inProgComplaint = initial.complaints.find((c) => c.trackingNumber === 'RCR-2026-1002')!;
+    const engOfficer = getOfficerById(inProgComplaint.assignedOfficerId);
+
+    const prevNotifCount = civicStore.getSnapshot().notifications.length;
+    await civicStore.updateComplaintStatus({
+      complaintId: inProgComplaint.id,
+      nextStatus: 'In Progress',
+      actor: engOfficer,
+      note: 'Asphalt crew arrived on site',
+    });
+
+    const latestNotifs = civicStore.getSnapshot().notifications;
+    expect(latestNotifs.length).toBe(prevNotifCount + 2);
+    expect(latestNotifs[0].messageEn).toContain('Asphalt crew arrived on site');
+    expect(latestNotifs[1].messageEn).toContain('Asphalt crew arrived on site');
+
+    // Verify gateway dispatcher updates statuses when /api/notify responds
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              id: latestNotifs[0].id,
+              channel: latestNotifs[0].channel,
+              status: 'gateway_sent',
+              providerName: 'twilio_sms',
+              providerMessageId: 'SM-TEST-01',
+            },
+            {
+              id: latestNotifs[1].id,
+              channel: latestNotifs[1].channel,
+              status: 'gateway_failed',
+              providerName: 'meta_whatsapp_cloud',
+              error: 'Invalid template',
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )) as typeof fetch;
+
+    try {
+      const dispatched = await dispatchNotificationsViaGateway(latestNotifs.slice(0, 2));
+      expect(dispatched[0].deliveryStatus).toBe('gateway_sent');
+      expect(dispatched[0].providerMessageId).toBe('SM-TEST-01');
+      expect(dispatched[1].deliveryStatus).toBe('gateway_failed');
+      expect(dispatched[1].failureReason).toBe('Invalid template');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

@@ -114,6 +114,8 @@ export type NotificationWorkflowStep =
   | 'closed';
 
 export type NotificationDeliveryStatus =
+  | 'gateway_sent'
+  | 'gateway_failed'
   | 'simulated_sent'
   | 'consent_withheld'
   | 'simulated_failed';
@@ -130,7 +132,9 @@ export interface NotificationEvent {
   recipientMasked: string;
   consentGranted: boolean;
   deliveryStatus: NotificationDeliveryStatus;
-  providerMode: 'prototype_simulated_log';
+  providerMode: 'prototype_simulated_log' | 'server_proxy_configured';
+  providerName?: string;
+  providerMessageId?: string;
   messageEn: string;
   messageKn: string;
   trackingUrl: string;

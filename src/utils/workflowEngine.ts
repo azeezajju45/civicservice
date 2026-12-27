@@ -32,16 +32,29 @@ import {
  */
 export interface ServerNotificationGatewayContract {
   mode: 'prototype_simulated_log' | 'server_proxy_configured';
-  smsEndpointEnvKey: 'VITE_SMS_GATEWAY_PROXY_URL';
-  whatsappEndpointEnvKey: 'VITE_WHATSAPP_PROXY_URL';
+  endpointPath: '/api/notify';
+  supportedSmsEnvVars: string[];
+  supportedWhatsappEnvVars: string[];
   note: string;
 }
 
 export const GATEWAY_INTEGRATION_CONTRACT: ServerNotificationGatewayContract = {
   mode: 'prototype_simulated_log',
-  smsEndpointEnvKey: 'VITE_SMS_GATEWAY_PROXY_URL',
-  whatsappEndpointEnvKey: 'VITE_WHATSAPP_PROXY_URL',
-  note: 'Provider credentials must live strictly in server-side environment variables behind an authenticated API proxy—never in browser code.',
+  endpointPath: '/api/notify',
+  supportedSmsEnvVars: [
+    'TWILIO_ACCOUNT_SID',
+    'TWILIO_AUTH_TOKEN',
+    'TWILIO_FROM_NUMBER',
+    'SMS_WEBHOOK_URL',
+  ],
+  supportedWhatsappEnvVars: [
+    'WHATSAPP_ACCESS_TOKEN',
+    'WHATSAPP_PHONE_NUMBER_ID',
+    'WHATSAPP_TEMPLATE_NAME',
+    'TWILIO_WHATSAPP_FROM',
+    'WHATSAPP_WEBHOOK_URL',
+  ],
+  note: 'Provider credentials must live strictly in server-side Vercel environment variables behind /api/notify — never in browser code.',
 };
 
 function makeId(prefix: string): string {

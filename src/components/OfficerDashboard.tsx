@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ESCALATION_LABELS,
   RAICHUR_WARDS,
@@ -20,6 +20,7 @@ import {
   SlaRule,
 } from '../types/civic';
 import { formatBytes } from '../utils/exifGps';
+import { GatewayStatusResponse, checkServerGatewayStatus } from '../utils/notificationDispatcher';
 import {
   GATEWAY_INTEGRATION_CONTRACT,
   canOfficerPerform,
@@ -147,6 +148,17 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
   const [notifChannelFilter, setNotifChannelFilter] = useState<'all' | 'SMS' | 'WhatsApp'>('all');
   const [notifStatusFilter, setNotifStatusFilter] = useState<string>('all');
   const [notifSearch, setNotifSearch] = useState('');
+  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatusResponse | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    checkServerGatewayStatus().then((status) => {
+      if (active) setGatewayStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [subTab]);
 
   // Local SLA editing state
   const [draftSlaRules, setDraftSlaRules] = useState<SlaRule[]>(slaRules);
@@ -226,7 +238,9 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
   const escalatedCount = roleScopedComplaints.filter((c) => c.escalationLevel > 0).length;
   const openCount = roleScopedComplaints.filter((c) => !isComplaintTerminal(c.status)).length;
   const failedNotifCount = notifications.filter(
-    (n) => scopedComplaintIds.has(n.complaintId) && n.deliveryStatus === 'simulated_failed'
+    (n) =>
+      scopedComplaintIds.has(n.complaintId) &&
+      (n.deliveryStatus === 'simulated_failed' || n.deliveryStatus === 'gateway_failed')
   ).length;
 
   const canReassign = canOfficerPerform(activeOfficer.role, 'reassign');
@@ -250,10 +264,17 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
       setStatusUpdateNote('');
       setRejectReason('');
       setShowRejectBox(false);
+      const sentViaServer = Boolean(
+        gatewayStatus?.smsConfigured || gatewayStatus?.whatsappConfigured
+      );
       setActionFeedback(
         lang === 'kn'
-          ? `ಸ್ಥಿತಿಯನ್ನು ${STATUS_LABELS[nextStatus].kn} ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ ಮತ್ತು SMS/WhatsApp ದಾಖಲಾಗಿದೆ.`
-          : `Status updated to ${nextStatus}; SMS & WhatsApp events logged.`
+          ? `ಸ್ಥಿತಿಯನ್ನು ${STATUS_LABELS[nextStatus].kn} ಗೆ ಬದಲಾಯಿಸಲಾಗಿದೆ ಮತ್ತು SMS/WhatsApp ಅಧಿಸೂಚನೆ ${
+              sentViaServer ? 'ಗೇಟ್‌ವೇ ಮೂಲಕ ಕಳುಹಿಸಲಾಗಿದೆ' : 'ಮಾದರಿ ಲಾಗ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ'
+            }.`
+          : sentViaServer
+          ? `Status updated to ${nextStatus}; SMS & WhatsApp dispatched via server gateway (check Notification Log for carrier status).`
+          : `Status updated to ${nextStatus}; SMS & WhatsApp recorded in Notification Log (prototype mode — add SMS/WhatsApp keys in Vercel env vars for live phone delivery).`
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Status update failed');
@@ -973,16 +994,34 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                         </button>
                       )}
 
-                      {selectedComplaint.status !== 'In Progress' &&
-                        selectedComplaint.status !== 'Resolved' &&
+                      {selectedComplaint.status !== 'Resolved' &&
                         selectedComplaint.status !== 'Closed' &&
                         selectedComplaint.status !== 'Rejected' && (
                           <button
                             type="button"
-                            onClick={() => handleStatusChange('In Progress')}
+                            onClick={() => {
+                              if (
+                                selectedComplaint.status === 'In Progress' &&
+                                !statusUpdateNote.trim()
+                              ) {
+                                setActionError(
+                                  lang === 'kn'
+                                    ? 'ಪ್ರಗತಿ ನವೀಕರಣ ಕಳುಹಿಸಲು ದಯವಿಟ್ಟು ಮೇಲಿನ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಪ್ರಗತಿ ವಿವರ ಬರೆಯಿರಿ.'
+                                    : 'Enter a progress update note above before sending a progress update to the citizen.'
+                                );
+                                return;
+                              }
+                              handleStatusChange('In Progress');
+                            }}
                             className="rounded-lg bg-indigo-700 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-800"
                           >
-                            {lang === 'kn' ? 'ಪ್ರಗತಿಯಲ್ಲಿದೆ (In Progress)' : 'Mark In Progress'}
+                            {selectedComplaint.status === 'In Progress'
+                              ? lang === 'kn'
+                                ? 'ಪ್ರಗತಿ ನವೀಕರಣ ಕಳುಹಿಸಿ (SMS + WhatsApp)'
+                                : 'Send Progress Update (SMS + WhatsApp)'
+                              : lang === 'kn'
+                              ? 'ಪ್ರಗತಿಯಲ್ಲಿದೆ (In Progress)'
+                              : 'Mark In Progress'}
                           </button>
                         )}
 
@@ -1246,31 +1285,87 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
       {/* SUBTAB 2: SMS & WHATSAPP NOTIFICATION LOG + GATEWAY READINESS */}
       {subTab === 'notifications' && (
         <div className="space-y-4">
-          <div className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 text-xs text-amber-950">
-            <div className="flex items-start gap-2.5">
-              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
-              <div>
-                <h3 className="text-sm font-extrabold">
-                  {lang === 'kn'
-                    ? 'ಮಾದರಿ ಅಧಿಸೂಚನೆ ಲಾಗ್ (SMS / WhatsApp ಗೇಟ್‌ವೇ ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ)'
-                    : 'Prototype Notification Log — Not Real SMS / WhatsApp Carrier Delivery'}
-                </h3>
-                <p className="mt-1 leading-relaxed">
-                  {GATEWAY_INTEGRATION_CONTRACT.note} Current mode:{' '}
-                  <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono font-bold">
-                    {GATEWAY_INTEGRATION_CONTRACT.mode}
-                  </code>
-                  . Integration endpoints ready for backend proxy:{' '}
-                  <code className="rounded bg-amber-100 px-1 font-mono">
-                    {GATEWAY_INTEGRATION_CONTRACT.smsEndpointEnvKey}
-                  </code>{' '}
-                  &amp;{' '}
-                  <code className="rounded bg-amber-100 px-1 font-mono">
-                    {GATEWAY_INTEGRATION_CONTRACT.whatsappEndpointEnvKey}
-                  </code>
-                  .
-                </p>
+          <div
+            className={`rounded-2xl border-2 p-4 text-xs ${
+              gatewayStatus?.smsConfigured && gatewayStatus?.whatsappConfigured
+                ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
+                : 'border-amber-400 bg-amber-50 text-amber-950'
+            }`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5 flex-1">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0" />
+                <div>
+                  <h3 className="text-sm font-extrabold">
+                    {gatewayStatus?.smsConfigured || gatewayStatus?.whatsappConfigured
+                      ? lang === 'kn'
+                        ? 'ಸರ್ವರ್ SMS / WhatsApp ಗೇಟ್‌ವೇ ಸ್ಥಿತಿ'
+                        : 'Server SMS & WhatsApp Gateway Status'
+                      : lang === 'kn'
+                      ? 'ಮಾದರಿ ಅಧಿಸೂಚನೆ ಲಾಗ್ — ಫೋನ್‌ಗೆ ನಿಜವಾದ SMS / WhatsApp ಹೋಗುತ್ತಿಲ್ಲ'
+                      : 'Gateway Not Configured — Citizens Do Not Receive Real Phone SMS / WhatsApp Yet'}
+                  </h3>
+                  <p className="mt-1 leading-relaxed">{GATEWAY_INTEGRATION_CONTRACT.note}</p>
+
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    <span
+                      className={`rounded-lg px-2.5 py-1 font-bold ${
+                        gatewayStatus?.smsConfigured
+                          ? 'bg-emerald-200 text-emerald-950'
+                          : 'bg-amber-200 text-amber-950'
+                      }`}
+                    >
+                      SMS:{' '}
+                      {gatewayStatus?.smsConfigured
+                        ? `Connected (${gatewayStatus.smsProvider})`
+                        : 'Not Configured (Simulated Log Only)'}
+                    </span>
+                    <span
+                      className={`rounded-lg px-2.5 py-1 font-bold ${
+                        gatewayStatus?.whatsappConfigured
+                          ? 'bg-emerald-200 text-emerald-950'
+                          : 'bg-amber-200 text-amber-950'
+                      }`}
+                    >
+                      WhatsApp:{' '}
+                      {gatewayStatus?.whatsappConfigured
+                        ? `Connected (${gatewayStatus.whatsappProvider})`
+                        : 'Not Configured (Simulated Log Only)'}
+                    </span>
+                  </div>
+
+                  {(!gatewayStatus?.smsConfigured || !gatewayStatus?.whatsappConfigured) && (
+                    <div className="mt-2.5 rounded-xl border border-amber-300 bg-white/80 p-3 text-[11px] text-[#17211d]">
+                      <p className="font-bold">
+                        To send real SMS &amp; WhatsApp messages to citizens after deploying on Vercel:
+                      </p>
+                      <p className="mt-1">
+                        Add server-side Environment Variables in <strong>Vercel Project Settings → Environment Variables</strong> (no <code>VITE_</code> prefix), then redeploy:
+                      </p>
+                      <ul className="mt-1 list-disc pl-4 space-y-0.5 font-mono">
+                        <li>
+                          SMS (Twilio): <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_FROM_NUMBER</code> (or <code>SMS_WEBHOOK_URL</code>)
+                        </li>
+                        <li>
+                          WhatsApp (Meta Cloud API): <code>WHATSAPP_ACCESS_TOKEN</code>, <code>WHATSAPP_PHONE_NUMBER_ID</code> (or <code>TWILIO_WHATSAPP_FROM</code> / <code>WHATSAPP_WEBHOOK_URL</code>)
+                        </li>
+                      </ul>
+                    </div>
+                  )}
+                </div>
               </div>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  const status = await checkServerGatewayStatus();
+                  setGatewayStatus(status);
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-current/25 bg-white px-3 py-1.5 font-bold hover:bg-white/80"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Refresh Status</span>
+              </button>
             </div>
           </div>
 
@@ -1298,7 +1393,9 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
               className="rounded-xl border border-[#cfc3aa] px-3 py-2 text-xs font-semibold"
             >
               <option value="all">All Delivery States</option>
-              <option value="simulated_sent">Simulated Logged</option>
+              <option value="gateway_sent">Sent via Server Gateway</option>
+              <option value="gateway_failed">Gateway Delivery Failed</option>
+              <option value="simulated_sent">Simulated Log (No Gateway)</option>
               <option value="consent_withheld">Consent Withheld</option>
               <option value="simulated_failed">Simulated Failure</option>
             </select>
@@ -1309,8 +1406,10 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
               <div
                 key={n.id}
                 className={`rounded-xl border bg-white p-4 shadow-xs text-xs ${
-                  n.deliveryStatus === 'simulated_failed'
+                  n.deliveryStatus === 'simulated_failed' || n.deliveryStatus === 'gateway_failed'
                     ? 'border-red-300 bg-red-50/40'
+                    : n.deliveryStatus === 'gateway_sent'
+                    ? 'border-emerald-300 bg-emerald-50/30'
                     : 'border-[#ddd2bc]'
                 }`}
               >
@@ -1337,14 +1436,21 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                   <div className="flex items-center gap-2">
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-bold ${
-                        n.deliveryStatus === 'simulated_sent'
+                        n.deliveryStatus === 'gateway_sent'
+                          ? 'bg-emerald-100 text-emerald-900'
+                          : n.deliveryStatus === 'simulated_sent'
                           ? 'bg-amber-100 text-amber-900'
-                          : n.deliveryStatus === 'simulated_failed'
+                          : n.deliveryStatus === 'simulated_failed' ||
+                            n.deliveryStatus === 'gateway_failed'
                           ? 'bg-red-100 text-red-900'
                           : 'bg-slate-100 text-slate-700'
                       }`}
                     >
-                      {n.deliveryStatus === 'simulated_sent'
+                      {n.deliveryStatus === 'gateway_sent'
+                        ? `Sent via ${n.providerName ?? 'Gateway'}`
+                        : n.deliveryStatus === 'gateway_failed'
+                        ? 'Gateway Delivery Failed'
+                        : n.deliveryStatus === 'simulated_sent'
                         ? 'Simulated Log (Not Sent via Carrier)'
                         : n.deliveryStatus === 'simulated_failed'
                         ? 'Simulated Failure'
@@ -1361,13 +1467,14 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       </button>
                     )}
 
-                    {n.deliveryStatus === 'simulated_failed' && (
+                    {(n.deliveryStatus === 'simulated_failed' ||
+                      n.deliveryStatus === 'gateway_failed') && (
                       <button
                         type="button"
                         onClick={() => onNotificationAction(n.id, 'retry')}
                         className="inline-flex items-center gap-1 rounded bg-[#0f5132] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#0a3822]"
                       >
-                        <RotateCcw className="h-3 w-3" /> Retry Log
+                        <RotateCcw className="h-3 w-3" /> Retry Dispatch
                       </button>
                     )}
                   </div>
@@ -1376,6 +1483,11 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                 <p className="mt-2 text-[#2b3932]">
                   {lang === 'kn' ? n.messageKn : n.messageEn}
                 </p>
+                {n.providerMessageId && (
+                  <p className="mt-1 font-mono text-[11px] text-emerald-800">
+                    Provider Message ID: {n.providerMessageId}
+                  </p>
+                )}
                 {n.failureReason && (
                   <p className="mt-1 font-semibold text-red-800">Reason: {n.failureReason}</p>
                 )}

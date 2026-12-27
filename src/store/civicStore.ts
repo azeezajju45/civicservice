@@ -10,6 +10,7 @@ import {
   StaffRole,
 } from '../types/civic';
 import { generateSalt, hashPassword, verifyPassword } from '../utils/authUtils';
+import { dispatchNotificationsViaGateway } from '../utils/notificationDispatcher';
 import {
   addInternalStaffNote,
   CreateComplaintInput,
@@ -233,13 +234,14 @@ class UnifiedCivicStore {
       current.officers
     );
 
+    const dispatched = await dispatchNotificationsViaGateway(notifications);
     const next: CivicDatabaseState = {
       ...current,
       complaints: [complaint, ...current.complaints],
-      notifications: [...notifications, ...current.notifications],
+      notifications: [...dispatched, ...current.notifications],
     };
     await this.commit(next);
-    return { complaint, notifications };
+    return { complaint, notifications: dispatched };
   }
 
   async updateComplaintStatus(params: {
@@ -261,10 +263,11 @@ class UnifiedCivicStore {
       rejectionReason: params.rejectionReason,
     });
 
+    const dispatched = await dispatchNotificationsViaGateway(notifications);
     const next: CivicDatabaseState = {
       ...current,
       complaints: current.complaints.map((c) => (c.id === complaint.id ? complaint : c)),
-      notifications: [...notifications, ...current.notifications],
+      notifications: [...dispatched, ...current.notifications],
     };
     await this.commit(next);
     return complaint;
@@ -287,10 +290,11 @@ class UnifiedCivicStore {
       reason: params.reason,
     });
 
+    const dispatched = await dispatchNotificationsViaGateway(notifications);
     const next: CivicDatabaseState = {
       ...current,
       complaints: current.complaints.map((c) => (c.id === complaint.id ? complaint : c)),
-      notifications: [...notifications, ...current.notifications],
+      notifications: [...dispatched, ...current.notifications],
     };
     await this.commit(next);
     return complaint;
@@ -338,10 +342,11 @@ class UnifiedCivicStore {
       officersList: current.officers,
     });
 
+    const dispatched = await dispatchNotificationsViaGateway(notifications);
     const next: CivicDatabaseState = {
       ...current,
       complaints: current.complaints.map((c) => (c.id === complaint.id ? complaint : c)),
-      notifications: [...notifications, ...current.notifications],
+      notifications: [...dispatched, ...current.notifications],
     };
     await this.commit(next);
     return complaint;
@@ -360,10 +365,11 @@ class UnifiedCivicStore {
       officersList: current.officers,
     });
 
+    const dispatched = await dispatchNotificationsViaGateway(sweep.newNotifications);
     const next: CivicDatabaseState = {
       ...current,
       complaints: sweep.complaints,
-      notifications: [...sweep.newNotifications, ...current.notifications],
+      notifications: [...dispatched, ...current.notifications],
       lastEscalationCheckAt: new Date().toISOString(),
     };
     await this.commit(next);
@@ -383,23 +389,31 @@ class UnifiedCivicStore {
     mode: 'retry' | 'simulate_failure'
   ): Promise<void> {
     const current = await this.init();
-    const updated = current.notifications.map((n) => {
-      if (n.id !== notificationId) return n;
-      if (mode === 'simulate_failure') {
-        return {
-          ...n,
-          deliveryStatus: 'simulated_failed' as const,
-          failureReason: 'Simulated carrier timeout (test log for authorized staff)',
-        };
-      }
-      if (!n.consentGranted) return n;
-      return {
-        ...n,
-        deliveryStatus: 'simulated_sent' as const,
-        failureReason: undefined,
-        retryCount: n.retryCount + 1,
-      };
-    });
+    const target = current.notifications.find((n) => n.id === notificationId);
+    if (!target) return;
+
+    if (mode === 'simulate_failure') {
+      const updated = current.notifications.map((n) =>
+        n.id === notificationId
+          ? {
+              ...n,
+              deliveryStatus: 'simulated_failed' as const,
+              failureReason: 'Simulated carrier timeout (test log for authorized staff)',
+            }
+          : n
+      );
+      await this.commit({ ...current, notifications: updated });
+      return;
+    }
+
+    if (!target.consentGranted) return;
+    const retried = await dispatchNotificationsViaGateway([
+      { ...target, retryCount: target.retryCount + 1, failureReason: undefined },
+    ]);
+    const retriedItem = retried[0];
+    const updated = current.notifications.map((n) =>
+      n.id === notificationId ? retriedItem : n
+    );
     await this.commit({ ...current, notifications: updated });
   }
 

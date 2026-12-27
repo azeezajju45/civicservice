@@ -181,6 +181,8 @@ export function App() {
               <CitizenHome
                 lang={lang}
                 complaints={dbState.complaints}
+                notifications={dbState.notifications}
+                loggedInCitizen={loggedInCitizen}
                 onStartReport={(cat) => {
                   setPreselectedCategory(cat);
                   setView('submit');

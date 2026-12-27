@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { SERVICE_CATEGORIES, getServiceMeta } from '../data/raichurCatalog';
 import { UI_TEXT } from '../i18n/translations';
-import { ComplaintRecord, Language, ServiceCategoryId } from '../types/civic';
-import { toPublicComplaintSummary } from '../utils/workflowEngine';
+import { CitizenUser, ComplaintRecord, Language, NotificationEvent, ServiceCategoryId } from '../types/civic';
+import { extractLast10Digits, toPublicComplaintSummary } from '../utils/workflowEngine';
 import { ServiceCategoryIcon } from './CivicIcons';
 import { StatusBadge } from './StatusBadges';
 import {
   ArrowRight,
+  Bell,
   BellRing,
   Camera,
   FileSearch,
@@ -17,6 +18,8 @@ import {
 interface CitizenHomeProps {
   lang: Language;
   complaints: ComplaintRecord[];
+  notifications?: NotificationEvent[];
+  loggedInCitizen?: CitizenUser | null;
   onStartReport: (category?: ServiceCategoryId) => void;
   onQuickTrack: (trackingNumber?: string, phone?: string) => void;
 }
@@ -24,6 +27,8 @@ interface CitizenHomeProps {
 export const CitizenHome: React.FC<CitizenHomeProps> = ({
   lang,
   complaints,
+  notifications = [],
+  loggedInCitizen = null,
   onStartReport,
   onQuickTrack,
 }) => {
@@ -32,6 +37,16 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
 
   // Strictly sanitize complaints for public view (never leak citizen phone or internal staff notes)
   const publicUpdates = complaints.slice(0, 4).map((c) => toPublicComplaintSummary(c));
+
+  const myRecentAlerts = loggedInCitizen
+    ? notifications
+        .filter(
+          (n) =>
+            extractLast10Digits(n.recipientPhone) === extractLast10Digits(loggedInCitizen.phone) &&
+            n.consentGranted
+        )
+        .slice(0, 4)
+    : [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -105,6 +120,53 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
           </form>
         </div>
       </section>
+
+      {/* Signed-in Citizen's Personal SMS / WhatsApp Alerts */}
+      {loggedInCitizen && myRecentAlerts.length > 0 && (
+        <section className="rounded-2xl border border-[#0f5132]/30 bg-[#e8f3ed]/55 p-4 shadow-xs sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="inline-flex items-center gap-2 text-sm font-extrabold text-[#0f5132] sm:text-base">
+              <Bell className="h-4 w-4" />
+              <span>
+                {lang === 'kn'
+                  ? 'ನಿಮ್ಮ ದೂರುಗಳ ಇತ್ತೀಚಿನ SMS / WhatsApp ಅಪ್‌ಡೇಟ್‌ಗಳು'
+                  : 'Your Recent SMS & WhatsApp Updates'}
+              </span>
+            </h2>
+          </div>
+          <div className="mt-3 space-y-2">
+            {myRecentAlerts.map((n) => (
+              <div
+                key={n.id}
+                className="flex flex-col gap-1.5 rounded-xl border border-[#d6e7dd] bg-white px-3 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <span className="font-bold text-[#0f5132]">
+                    {n.channel} · {n.trackingNumber}
+                  </span>
+                  <span className="ml-2 rounded bg-[#faf6ee] px-1.5 py-0.5 text-[10px] font-bold text-[#5c3d04]">
+                    {n.deliveryStatus === 'gateway_sent'
+                      ? 'Sent to Phone'
+                      : n.deliveryStatus === 'gateway_failed'
+                      ? 'Delivery Failed'
+                      : 'In-App Prototype Log'}
+                  </span>
+                  <p className="mt-1 text-[#2b3932]">
+                    {lang === 'kn' ? n.messageKn : n.messageEn}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onQuickTrack(n.trackingNumber, loggedInCitizen.phone)}
+                  className="shrink-0 font-bold text-[#0f5132] hover:underline"
+                >
+                  {lang === 'kn' ? 'ತೆರೆಯಿರಿ →' : 'Open →'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Simple 1-tap Service Picker (9 services) */}
       <section aria-labelledby="services-heading" className="space-y-3">
