@@ -3,7 +3,30 @@ import L from 'leaflet';
 import { RAICHUR_CENTER, RAICHUR_WARDS, getServiceMeta } from '../data/raichurCatalog';
 import { ComplaintRecord, Language } from '../types/civic';
 import { isComplaintOverdue } from '../utils/workflowEngine';
-import { LocateFixed, MapPin, ShieldAlert } from 'lucide-react';
+import { ExternalLink, LocateFixed, Map as MapIcon, MapPin, ShieldAlert } from 'lucide-react';
+
+type MapStyleId = 'google_streets' | 'google_hybrid' | 'osm';
+
+function createBaseTileLayer(style: MapStyleId): L.TileLayer {
+  if (style === 'google_streets') {
+    return L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google Maps',
+      maxZoom: 20,
+    });
+  }
+  if (style === 'google_hybrid') {
+    return L.tileLayer('https://{s}.google.com/vt/lyrs=s,h&x={x}&y={y}&z={z}', {
+      subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+      attribution: '&copy; Google Satellite',
+      maxZoom: 20,
+    });
+  }
+  return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19,
+  });
+}
 
 interface PickerProps {
   mode: 'picker';
@@ -28,8 +51,10 @@ type RaichurMapProps = PickerProps | OverviewProps;
 export const RaichurMap: React.FC<RaichurMapProps> = (props) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const [mapStyle, setMapStyle] = useState<MapStyleId>('google_streets');
   const [tileNotice, setTileNotice] = useState(false);
 
   // Initialize Leaflet map once
@@ -46,16 +71,6 @@ export const RaichurMap: React.FC<RaichurMapProps> = (props) => {
       zoom: RAICHUR_CENTER.zoom,
       zoomControl: true,
     });
-
-    const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    });
-
-    tileLayer.on('tileerror', () => {
-      setTileNotice(true);
-    });
-    tileLayer.addTo(map);
 
     // Add subtle Raichur ward reference circles so spatial context works even if tiles are slow/offline
     const wardGroup = L.layerGroup().addTo(map);
@@ -85,10 +100,36 @@ export const RaichurMap: React.FC<RaichurMapProps> = (props) => {
     return () => {
       map.remove();
       mapRef.current = null;
+      tileLayerRef.current = null;
       layerGroupRef.current = null;
       markerRef.current = null;
     };
   }, []);
+
+  // Sync active map base layer (Google Maps Streets / Satellite / OpenStreetMap fallback)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+      tileLayerRef.current = null;
+    }
+
+    setTileNotice(false);
+    let errorCount = 0;
+    const layer = createBaseTileLayer(mapStyle);
+    layer.on('tileerror', () => {
+      errorCount += 1;
+      if (mapStyle !== 'osm' && errorCount >= 3) {
+        setMapStyle('osm');
+      } else if (mapStyle === 'osm' && errorCount >= 3) {
+        setTileNotice(true);
+      }
+    });
+    layer.addTo(map);
+    tileLayerRef.current = layer;
+  }, [mapStyle]);
 
   // Picker interactions & marker sync
   useEffect(() => {
@@ -195,8 +236,76 @@ export const RaichurMap: React.FC<RaichurMapProps> = (props) => {
     props.lang,
   ]);
 
+  const activeFocusCoords = (() => {
+    if (props.mode === 'picker') {
+      return {
+        lat: props.lat ?? RAICHUR_CENTER.lat,
+        lng: props.lng ?? RAICHUR_CENTER.lng,
+      };
+    }
+    const sel =
+      (props.selectedComplaintId &&
+        props.complaints.find((c) => c.id === props.selectedComplaintId)) ||
+      props.complaints[0];
+    if (sel) {
+      return { lat: sel.location.lat, lng: sel.location.lng };
+    }
+    return { lat: RAICHUR_CENTER.lat, lng: RAICHUR_CENTER.lng };
+  })();
+
+  const googleMapsOpenUrl = `https://www.google.com/maps/search/?api=1&query=${activeFocusCoords.lat},${activeFocusCoords.lng}`;
+
   return (
     <div className="relative overflow-hidden rounded-xl border border-[#d9ceb8] bg-[#efe7d6]">
+      {/* Google Maps Layer Switcher & Direct Open Link */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e2d8c5] bg-white/90 px-3 py-1.5 text-[11px]">
+        <div className="inline-flex items-center gap-1" role="group" aria-label="Map layer switcher">
+          <MapIcon className="mr-1 h-3.5 w-3.5 text-[#0f5132]" />
+          {(
+            [
+              {
+                id: 'google_streets',
+                labelEn: 'Google Maps',
+                labelKn: 'ಗೂಗಲ್ ನಕ್ಷೆ',
+              },
+              {
+                id: 'google_hybrid',
+                labelEn: 'Satellite',
+                labelKn: 'ಉಪಗ್ರಹ',
+              },
+              {
+                id: 'osm',
+                labelEn: 'Street Map',
+                labelKn: 'ರಸ್ತೆ ನಕ್ಷೆ',
+              },
+            ] as Array<{ id: MapStyleId; labelEn: string; labelKn: string }>
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setMapStyle(opt.id)}
+              className={`rounded-md px-2 py-1 font-bold transition ${
+                mapStyle === opt.id
+                  ? 'bg-[#0f5132] text-white'
+                  : 'bg-[#f4efe4] text-[#3f4f47] hover:bg-[#e8f3ed]'
+              }`}
+            >
+              {props.lang === 'kn' ? opt.labelKn : opt.labelEn}
+            </button>
+          ))}
+        </div>
+
+        <a
+          href={googleMapsOpenUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 rounded-md border border-[#cfc3aa] bg-white px-2.5 py-1 font-bold text-[#0f5132] hover:bg-[#e8f3ed]"
+        >
+          <ExternalLink className="h-3 w-3" />
+          <span>{props.lang === 'kn' ? 'Google Maps ನಲ್ಲಿ ತೆರೆಯಿರಿ' : 'Open in Google Maps'}</span>
+        </a>
+      </div>
+
       <div
         ref={containerRef}
         className={`w-full ${props.heightClass ?? 'h-72 sm:h-80'}`}
