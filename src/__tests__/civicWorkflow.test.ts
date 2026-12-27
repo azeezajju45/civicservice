@@ -485,6 +485,9 @@ describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
     ).process.env;
     const prevFast2Sms = procEnv.FAST2SMS_API_KEY;
     const prevTextbelt = procEnv.TEXTBELT_API_KEY;
+    const prevTwilioSid = procEnv.TWILIO_ACCOUNT_SID;
+    const prevTwilioToken = procEnv.TWILIO_AUTH_TOKEN;
+    const prevTwilioMsgSid = procEnv.TWILIO_MESSAGING_SERVICE_SID;
     const originalFetch = globalThis.fetch;
 
     try {
@@ -553,12 +556,63 @@ describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
       expect(tbBody.results[0].status).toBe('gateway_sent');
       expect(tbBody.results[0].providerName).toBe('textbelt');
       expect(tbBody.results[0].providerMessageId).toBe('tb-999');
+
+      // Test Fast2SMS failure failing over automatically to Twilio Messaging Service when both configured
+      procEnv.FAST2SMS_API_KEY = 'unfunded-f2s-key';
+      delete procEnv.TEXTBELT_API_KEY;
+      procEnv.TWILIO_ACCOUNT_SID = 'AC00000000000000000000000000000000';
+      procEnv.TWILIO_AUTH_TOKEN = 'test-auth-token';
+      procEnv.TWILIO_MESSAGING_SERVICE_SID = 'MG00000000000000000000000000000000';
+
+      let callCount = 0;
+      globalThis.fetch = (async (url: string | URL | Request) => {
+        callCount++;
+        const urlStr = String(url);
+        if (urlStr.includes('fast2sms.com')) {
+          return new Response(
+            JSON.stringify({
+              return: false,
+              message: 'You need to complete one transaction of 100 INR or more before using API route.',
+            }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Response(JSON.stringify({ sid: 'SM-FALLBACK-777' }), {
+          status: 201,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }) as typeof fetch;
+
+      const foRes = await notifyPost(
+        new Request('https://example.com/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            notifications: [
+              { id: 'n-fo', channel: 'SMS', recipientPhone: '9845011223', message: 'Status — Updated' },
+            ],
+          }),
+        })
+      );
+      const foBody = (await foRes.json()) as {
+        results: Array<{ status: string; providerName?: string; providerMessageId?: string }>;
+      };
+      expect(callCount).toBe(2);
+      expect(foBody.results[0].status).toBe('gateway_sent');
+      expect(foBody.results[0].providerName).toBe('twilio_sms');
+      expect(foBody.results[0].providerMessageId).toBe('SM-FALLBACK-777');
     } finally {
       globalThis.fetch = originalFetch;
       if (prevFast2Sms === undefined) delete procEnv.FAST2SMS_API_KEY;
       else procEnv.FAST2SMS_API_KEY = prevFast2Sms;
       if (prevTextbelt === undefined) delete procEnv.TEXTBELT_API_KEY;
       else procEnv.TEXTBELT_API_KEY = prevTextbelt;
+      if (prevTwilioSid === undefined) delete procEnv.TWILIO_ACCOUNT_SID;
+      else procEnv.TWILIO_ACCOUNT_SID = prevTwilioSid;
+      if (prevTwilioToken === undefined) delete procEnv.TWILIO_AUTH_TOKEN;
+      else procEnv.TWILIO_AUTH_TOKEN = prevTwilioToken;
+      if (prevTwilioMsgSid === undefined) delete procEnv.TWILIO_MESSAGING_SERVICE_SID;
+      else procEnv.TWILIO_MESSAGING_SERVICE_SID = prevTwilioMsgSid;
     }
   });
 });

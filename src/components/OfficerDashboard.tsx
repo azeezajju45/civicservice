@@ -142,6 +142,33 @@ function isRedundantSystemInternalDetail(detail?: string): boolean {
   );
 }
 
+const QuickDeviceDispatchLink: React.FC<{
+  notification: NotificationEvent;
+  lang: Language;
+  onDispatched: (id: string) => void;
+}> = ({ notification, lang, onDispatched }) => {
+  if (!notification.consentGranted || notification.deliveryStatus === 'gateway_sent') {
+    return null;
+  }
+  const msg = lang === 'kn' ? notification.messageKn : notification.messageEn;
+  const href =
+    notification.channel === 'WhatsApp'
+      ? buildWhatsAppShareUrl(notification.recipientPhone, msg)
+      : buildSmsShareUrl(notification.recipientPhone, msg);
+  return (
+    <a
+      href={href}
+      target={notification.channel === 'WhatsApp' ? '_blank' : undefined}
+      rel={notification.channel === 'WhatsApp' ? 'noopener noreferrer' : undefined}
+      onClick={() => onDispatched(notification.id)}
+      className="inline-flex items-center gap-1 rounded-lg bg-[#0f5132] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#0a3822]"
+    >
+      <ExternalLink className="h-3 w-3" />
+      <span>{notification.channel === 'WhatsApp' ? 'Send WhatsApp' : 'Send SMS'}</span>
+    </a>
+  );
+};
+
 export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
   lang,
   complaints,
@@ -1397,6 +1424,31 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                               <p className="mt-1 text-[11px] text-[#3f4f47]">
                                 {lang === 'kn' ? n.messageKn : n.messageEn}
                               </p>
+                              {n.failureReason && (
+                                <p className="mt-1 rounded bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-800">
+                                  Gateway error: {n.failureReason}
+                                </p>
+                              )}
+                              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                <QuickDeviceDispatchLink
+                                  notification={n}
+                                  lang={lang}
+                                  onDispatched={(id) => {
+                                    void onNotificationAction(id, 'mark_manual_sent');
+                                  }}
+                                />
+                                {(n.deliveryStatus === 'gateway_failed' ||
+                                  n.deliveryStatus === 'simulated_failed') && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onNotificationAction(n.id, 'retry')}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#cfc3aa] bg-white px-2 py-1 text-[11px] font-bold text-[#17211d] hover:bg-[#e8f3ed]"
+                                  >
+                                    <RotateCcw className="h-3 w-3" />
+                                    <span>Retry</span>
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           ))}
                       </div>
@@ -1477,10 +1529,10 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       </p>
                       <ul className="mt-1 list-disc pl-4 space-y-0.5 font-mono">
                         <li>
-                          SMS (India 1-key — Fast2SMS): <code>FAST2SMS_API_KEY</code>
+                          SMS (India — Fast2SMS): <code>FAST2SMS_API_KEY</code> (requires min ₹100 recharge &amp; Quick API Access ON in Fast2SMS)
                         </li>
                         <li>
-                          SMS (1-key — Textbelt): <code>TEXTBELT_API_KEY</code> (or Twilio: <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_FROM_NUMBER</code>)
+                          SMS (Twilio / Textbelt): <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_FROM_NUMBER</code> (or <code>TWILIO_MESSAGING_SERVICE_SID</code>), or <code>TEXTBELT_API_KEY</code>
                         </li>
                         <li>
                           WhatsApp (Meta Cloud API): <code>WHATSAPP_ACCESS_TOKEN</code>, <code>WHATSAPP_PHONE_NUMBER_ID</code> (or <code>TWILIO_WHATSAPP_FROM</code> / <code>WHATSAPP_WEBHOOK_URL</code>)
@@ -1597,30 +1649,13 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                         : 'Opted Out'}
                     </span>
 
-                    {n.consentGranted && n.deliveryStatus !== 'gateway_sent' && (
-                      <a
-                        href={
-                          n.channel === 'WhatsApp'
-                            ? buildWhatsAppShareUrl(
-                                n.recipientPhone,
-                                lang === 'kn' ? n.messageKn : n.messageEn
-                              )
-                            : buildSmsShareUrl(
-                                n.recipientPhone,
-                                lang === 'kn' ? n.messageKn : n.messageEn
-                              )
-                        }
-                        target={n.channel === 'WhatsApp' ? '_blank' : undefined}
-                        rel={n.channel === 'WhatsApp' ? 'noopener noreferrer' : undefined}
-                        onClick={() => {
-                          void onNotificationAction(n.id, 'mark_manual_sent');
-                        }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#0f5132] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#0a3822]"
-                      >
-                        <ExternalLink className="h-3 w-3" />
-                        <span>{n.channel === 'WhatsApp' ? 'Send WhatsApp' : 'Send SMS'}</span>
-                      </a>
-                    )}
+                    <QuickDeviceDispatchLink
+                      notification={n}
+                      lang={lang}
+                      onDispatched={(id) => {
+                        void onNotificationAction(id, 'mark_manual_sent');
+                      }}
+                    />
 
                     {n.consentGranted && n.deliveryStatus === 'simulated_sent' && (
                       <button

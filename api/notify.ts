@@ -43,11 +43,12 @@ function toLast10Digits(raw: string): string {
 
 function detectGatewayConfig(env: Record<string, string | undefined>) {
   const hasTwilioCore = Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN);
+  const hasTwilioSmsSender = Boolean(env.TWILIO_FROM_NUMBER || env.TWILIO_MESSAGING_SERVICE_SID);
   const smsProvider = env.FAST2SMS_API_KEY
     ? 'fast2sms'
     : env.TEXTBELT_API_KEY
     ? 'textbelt'
-    : hasTwilioCore && env.TWILIO_FROM_NUMBER
+    : hasTwilioCore && hasTwilioSmsSender
     ? 'twilio_sms'
     : env.SMS_WEBHOOK_URL
     ? 'custom_sms_webhook'
@@ -73,15 +74,21 @@ function detectGatewayConfig(env: Record<string, string | undefined>) {
 async function sendViaTwilio(params: {
   sid: string;
   token: string;
-  from: string;
+  from?: string;
+  messagingServiceSid?: string;
   to: string;
   body: string;
 }): Promise<{ ok: boolean; id?: string; error?: string }> {
-  const form = new URLSearchParams({
-    From: params.from,
+  const formObj: Record<string, string> = {
     To: params.to,
     Body: params.body,
-  });
+  };
+  if (params.messagingServiceSid) {
+    formObj.MessagingServiceSid = params.messagingServiceSid;
+  } else if (params.from) {
+    formObj.From = params.from;
+  }
+  const form = new URLSearchParams(formObj);
   const auth = btoa(`${params.sid}:${params.token}`);
   const res = await fetch(
     `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(params.sid)}/Messages.json`,
@@ -160,6 +167,10 @@ async function sendViaFast2Sms(params: {
   message: string;
   route?: string;
 }): Promise<{ ok: boolean; id?: string; error?: string }> {
+  if (params.to10Digits.length !== 10) {
+    return { ok: false, error: 'Recipient phone number must have 10 digits for Fast2SMS.' };
+  }
+  const cleanMessage = params.message.replace(/[\u2013\u2014]/g, '-').slice(0, 480);
   const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
     method: 'POST',
     headers: {
@@ -168,9 +179,9 @@ async function sendViaFast2Sms(params: {
     },
     body: JSON.stringify({
       route: params.route || 'q',
-      message: params.message.slice(0, 480),
+      message: cleanMessage,
       language: 'english',
-      flash: 0,
+      flash: '0',
       numbers: params.to10Digits,
     }),
   });
@@ -272,17 +283,43 @@ export async function POST(request: Request): Promise<Response> {
         }
 
         if (config.smsProvider === 'fast2sms') {
-          const out = await sendViaFast2Sms({
+          let out = await sendViaFast2Sms({
             apiKey: env.FAST2SMS_API_KEY!,
             to10Digits: toLast10Digits(item.recipientPhone),
             message: item.message,
             route: env.FAST2SMS_ROUTE,
           });
+          let usedProvider = 'fast2sms';
+
+          // Optional automatic failover if Twilio is also configured
+          if (
+            !out.ok &&
+            env.TWILIO_ACCOUNT_SID &&
+            env.TWILIO_AUTH_TOKEN &&
+            (env.TWILIO_FROM_NUMBER || env.TWILIO_MESSAGING_SERVICE_SID)
+          ) {
+            const fallback = await sendViaTwilio({
+              sid: env.TWILIO_ACCOUNT_SID,
+              token: env.TWILIO_AUTH_TOKEN,
+              from: env.TWILIO_FROM_NUMBER,
+              messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID,
+              to: e164,
+              body: item.message,
+            });
+            if (fallback.ok) {
+              out = fallback;
+              usedProvider = 'twilio_sms';
+            }
+          }
+
+          if (!out.ok) {
+            console.error(`SMS dispatch failed (${usedProvider}):`, out.error);
+          }
           results.push({
             id: item.id,
             channel: 'SMS',
             status: out.ok ? 'gateway_sent' : 'gateway_failed',
-            providerName: 'fast2sms',
+            providerName: usedProvider,
             providerMessageId: out.id,
             error: out.error,
           });
@@ -292,6 +329,9 @@ export async function POST(request: Request): Promise<Response> {
             toE164: e164,
             message: item.message,
           });
+          if (!out.ok) {
+            console.error('SMS dispatch failed (textbelt):', out.error);
+          }
           results.push({
             id: item.id,
             channel: 'SMS',
@@ -304,10 +344,14 @@ export async function POST(request: Request): Promise<Response> {
           const out = await sendViaTwilio({
             sid: env.TWILIO_ACCOUNT_SID!,
             token: env.TWILIO_AUTH_TOKEN!,
-            from: env.TWILIO_FROM_NUMBER!,
+            from: env.TWILIO_FROM_NUMBER,
+            messagingServiceSid: env.TWILIO_MESSAGING_SERVICE_SID,
             to: e164,
             body: item.message,
           });
+          if (!out.ok) {
+            console.error('SMS dispatch failed (twilio_sms):', out.error);
+          }
           results.push({
             id: item.id,
             channel: 'SMS',
