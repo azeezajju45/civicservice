@@ -1,0 +1,410 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_SLA_RULES,
+  OFFICERS,
+  SERVICE_CATEGORIES,
+  getOfficerById,
+  routeComplaintToDepartmentAndOfficer,
+} from '../data/raichurCatalog';
+import { createSeedDatabaseState } from '../data/seedData';
+import { analyzePhotoCoordinates, processUploadedPhoto } from '../utils/exifGps';
+import { createGeotaggedSampleJpegFile } from '../utils/sampleExifGenerator';
+import {
+  addInternalStaffNote,
+  canOfficerPerform,
+  createComplaintSubmission,
+  evaluateSlaAndEscalations,
+  filterComplaintsForRole,
+  submitCitizenFeedback,
+  toPublicComplaintSummary,
+  transitionComplaintStatus,
+  verifyCitizenTrackingMatch,
+} from '../utils/workflowEngine';
+import {
+  civicStore,
+  getSavedCitizenSessionId,
+  getSavedOfficerSessionId,
+  saveCitizenSessionId,
+  saveOfficerSessionId,
+} from '../store/civicStore';
+
+describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
+  it('extracts embedded EXIF GPS from original JPEG before compression and flags conflicting multi-photo GPS', async () => {
+    const fileA = await createGeotaggedSampleJpegFile({
+      fileName: 'azad-nagar.jpg',
+      lat: 16.2105,
+      lng: 77.3595,
+      label: 'Azad Nagar Leak',
+    });
+    const fileB = await createGeotaggedSampleJpegFile({
+      fileName: 'station-road.jpg',
+      lat: 16.2042,
+      lng: 77.3552,
+      label: 'Station Road Crater',
+    });
+
+    const attA = await processUploadedPhoto(fileA);
+    expect(attA.exifReadBeforeCompression).toBe(true);
+    expect(attA.exifGps).not.toBeNull();
+    expect(attA.exifGps!.lat).toBeCloseTo(16.2105, 3);
+    expect(attA.exifGps!.lng).toBeCloseTo(77.3595, 3);
+
+    const singleAnalysis = analyzePhotoCoordinates([attA]);
+    expect(singleAnalysis.status).toBe('single_or_consistent');
+
+    const attB = await processUploadedPhoto(fileB);
+    expect(attB.exifGps).not.toBeNull();
+
+    const conflictAnalysis = analyzePhotoCoordinates([attA, attB]);
+    expect(conflictAnalysis.status).toBe('conflict');
+    if (conflictAnalysis.status === 'conflict') {
+      expect(conflictAnalysis.maxSpreadMeters).toBeGreaterThan(500);
+      expect(conflictAnalysis.candidates).toHaveLength(2);
+    }
+  });
+
+  it('routes all 9 service categories and emits SMS + WhatsApp notifications at every step', () => {
+    expect(SERVICE_CATEGORIES).toHaveLength(9);
+    for (const cat of SERVICE_CATEGORIES) {
+      const routed = routeComplaintToDepartmentAndOfficer(cat.id, 'ward-12');
+      expect(routed.department.id).toBe(cat.departmentId);
+      expect(routed.officer.role).toBe('service_officer');
+    }
+
+    const seed = createSeedDatabaseState();
+    const { complaint, notifications } = createComplaintSubmission(
+      {
+        serviceCategory: 'streetlights',
+        title: 'Dark junction at Gunj circle',
+        description: 'Three pole lights out since two nights.',
+        wardId: 'ward-15',
+        nearbyLandmark: 'APMC Gunj Circle',
+        location: {
+          lat: 16.2085,
+          lng: 77.3672,
+          source: 'photo_exif',
+          confirmedByCitizen: true,
+        },
+        photos: [],
+        citizen: {
+          name: 'Suresh Patil',
+          phone: '9845099887',
+          smsConsent: true,
+          whatsappConsent: false,
+        },
+      },
+      seed.complaints,
+      DEFAULT_SLA_RULES
+    );
+
+    expect(complaint.status).toBe('Assigned');
+    // Receipt (SMS+WA) + Assigned (SMS+WA) = 4 notifications
+    expect(notifications).toHaveLength(4);
+    const smsNotifs = notifications.filter((n) => n.channel === 'SMS');
+    const waNotifs = notifications.filter((n) => n.channel === 'WhatsApp');
+    expect(smsNotifs.every((n) => n.deliveryStatus === 'simulated_sent')).toBe(true);
+    expect(waNotifs.every((n) => n.deliveryStatus === 'consent_withheld')).toBe(true);
+
+    // Transition Assigned -> Acknowledged -> In Progress -> Resolved
+    const officer = getOfficerById(complaint.assignedOfficerId);
+    const ack = transitionComplaintStatus({
+      complaint,
+      nextStatus: 'Acknowledged',
+      actor: officer,
+    });
+    expect(ack.notifications.map((n) => n.channel).sort()).toEqual(['SMS', 'WhatsApp']);
+
+    const inProg = transitionComplaintStatus({
+      complaint: ack.complaint,
+      nextStatus: 'In Progress',
+      actor: officer,
+      note: 'Technician dispatched',
+    });
+    expect(inProg.notifications).toHaveLength(2);
+
+    const resolved = transitionComplaintStatus({
+      complaint: inProg.complaint,
+      nextStatus: 'Resolved',
+      actor: officer,
+      note: 'Bulbs replaced',
+    });
+    expect(resolved.complaint.status).toBe('Resolved');
+    expect(resolved.notifications).toHaveLength(2);
+
+    // Citizen reopens -> increments reopenCount & escalates
+    const reopened = submitCitizenFeedback({
+      complaint: resolved.complaint,
+      confirmedFixed: false,
+      comment: 'Still flickering after 9 PM',
+      slaRules: DEFAULT_SLA_RULES,
+    });
+    expect(reopened.complaint.status).toBe('Reopened');
+    expect(reopened.complaint.reopenCount).toBe(1);
+    expect(reopened.complaint.escalationLevel).toBe(1);
+    expect(reopened.notifications).toHaveLength(2);
+
+    // Officer resolves again -> Citizen confirms -> Closed
+    const reResolved = transitionComplaintStatus({
+      complaint: reopened.complaint,
+      nextStatus: 'Resolved',
+      actor: officer,
+    });
+    const closed = submitCitizenFeedback({
+      complaint: reResolved.complaint,
+      confirmedFixed: true,
+      rating: 5,
+      comment: 'Working reliably now',
+      slaRules: DEFAULT_SLA_RULES,
+    });
+    expect(closed.complaint.status).toBe('Closed');
+    expect(closed.notifications).toHaveLength(2);
+  });
+
+  it('escalates overdue complaints through Officer -> Supervisor -> Dept Head -> Commissioner', () => {
+    const seed = createSeedDatabaseState();
+    const { complaint } = createComplaintSubmission(
+      {
+        serviceCategory: 'water',
+        title: 'Supply main burst',
+        description: 'Heavy leakage on main road.',
+        wardId: 'ward-12',
+        nearbyLandmark: 'Azad Nagar Chowk',
+        location: { lat: 16.2102, lng: 77.3592, source: 'manual_pin', confirmedByCitizen: true },
+        photos: [],
+        citizen: { name: 'Asha', phone: '9880011223', smsConsent: true, whatsappConsent: true },
+        priority: 'Critical',
+      },
+      seed.complaints,
+      DEFAULT_SLA_RULES,
+      '2026-12-27T01:00:00.000Z'
+    );
+
+    expect(complaint.escalationLevel).toBe(0);
+
+    // Sweep 1: +5h -> Level 1 Supervisor
+    const s1 = evaluateSlaAndEscalations({
+      complaints: [complaint],
+      slaRules: DEFAULT_SLA_RULES,
+      nowIso: '2026-12-27T06:00:00.000Z',
+    });
+    expect(s1.escalatedCount).toBe(1);
+    expect(s1.complaints[0].escalationLevel).toBe(1);
+    expect(s1.newNotifications.some((n) => n.workflowStep === 'reminder')).toBe(true);
+    expect(s1.newNotifications.some((n) => n.workflowStep === 'escalated')).toBe(true);
+
+    // Sweep 2: +15h -> Level 2 Department Head
+    const s2 = evaluateSlaAndEscalations({
+      complaints: s1.complaints,
+      slaRules: DEFAULT_SLA_RULES,
+      nowIso: '2026-12-27T21:00:00.000Z',
+    });
+    expect(s2.complaints[0].escalationLevel).toBe(2);
+
+    // Sweep 3: +30h -> Level 3 Commissioner
+    const s3 = evaluateSlaAndEscalations({
+      complaints: s2.complaints,
+      slaRules: DEFAULT_SLA_RULES,
+      nowIso: '2026-12-29T03:00:00.000Z',
+    });
+    expect(s3.complaints[0].escalationLevel).toBe(3);
+  });
+
+  it('keeps internal staff notes and private citizen phone out of public summaries and enforces RBAC', () => {
+    const seed = createSeedDatabaseState();
+    const target = seed.complaints[0];
+    const supervisor = OFFICERS.find((o) => o.role === 'supervisor')!;
+    const serviceOff = OFFICERS.find((o) => o.role === 'service_officer')!;
+    const commissioner = OFFICERS.find((o) => o.role === 'commissioner')!;
+
+    const withNote = addInternalStaffNote({
+      complaint: target,
+      actor: supervisor,
+      noteText: 'CONFIDENTIAL: Internal vendor penalty warning',
+    });
+
+    const pub = toPublicComplaintSummary(withNote);
+    const serialized = JSON.stringify(pub);
+    expect(serialized).not.toContain('CONFIDENTIAL');
+    expect(serialized).not.toContain(target.citizen.phone);
+    expect(pub.publicTimeline.every((e) => e.isPublic && e.type !== 'internal_note')).toBe(true);
+
+    // RBAC checks
+    expect(canOfficerPerform(serviceOff.role, 'configure_sla')).toBe(false);
+    expect(canOfficerPerform(serviceOff.role, 'reassign')).toBe(false);
+    expect(canOfficerPerform(supervisor.role, 'reassign')).toBe(true);
+    expect(canOfficerPerform(commissioner.role, 'configure_sla')).toBe(true);
+    expect(filterComplaintsForRole(seed.complaints, commissioner)).toHaveLength(
+      seed.complaints.length
+    );
+
+    // Rejection requires reason
+    expect(() =>
+      transitionComplaintStatus({
+        complaint: target,
+        nextStatus: 'Rejected',
+        actor: supervisor,
+        rejectionReason: '   ',
+      })
+    ).toThrow();
+
+    // Tracking verification requires matching tracking number + 10-digit phone
+    expect(verifyCitizenTrackingMatch(seed.complaints, target.trackingNumber, '0000000000')).toBeNull();
+    expect(
+      verifyCitizenTrackingMatch(seed.complaints, target.trackingNumber, '9845011223')?.id
+    ).toBe(target.id);
+  });
+
+  it('persists citizen submissions, officer updates, reassignments, and SLA sweeps in unified civicStore', async () => {
+    const initial = await civicStore.resetToDemoSeed();
+    const initialCount = initial.complaints.length;
+
+    const { complaint, notifications } = await civicStore.submitCitizenReport({
+      serviceCategory: 'drainage',
+      title: 'Stormwater drain choked near Basaveshwara Circle',
+      description: 'Water pooling onto sidewalk after evening showers.',
+      wardId: 'ward-22',
+      nearbyLandmark: 'Basaveshwara Circle',
+      location: { lat: 16.1995, lng: 77.3495, source: 'device_gps', confirmedByCitizen: true },
+      photos: [],
+      citizen: {
+        name: 'Veeresh Kumar',
+        phone: '9916022334',
+        smsConsent: true,
+        whatsappConsent: true,
+      },
+      priority: 'High',
+    });
+
+    expect(notifications).toHaveLength(4);
+    const afterSubmit = civicStore.getSnapshot();
+    expect(afterSubmit.complaints).toHaveLength(initialCount + 1);
+
+    const sup = OFFICERS.find((o) => o.role === 'supervisor' && o.departmentId === 'dept-engineering')!;
+    const otherEng = OFFICERS.find((o) => o.id === 'off-eng-1')!;
+    await civicStore.reassignReport({
+      complaintId: complaint.id,
+      targetOfficer: otherEng,
+      actor: sup,
+      reason: 'Zone A backup crew nearer to site',
+    });
+
+    await civicStore.updateComplaintStatus({
+      complaintId: complaint.id,
+      nextStatus: 'Acknowledged',
+      actor: otherEng,
+    });
+    await civicStore.updateComplaintStatus({
+      complaintId: complaint.id,
+      nextStatus: 'Resolved',
+      actor: otherEng,
+      note: 'Culvert desilted and grating cleared',
+    });
+
+    const closed = await civicStore.submitFeedback({
+      complaintId: complaint.id,
+      confirmedFixed: true,
+      rating: 5,
+      comment: 'Drain flowing smoothly now',
+    });
+    expect(closed.status).toBe('Closed');
+    expect(civicStore.getSnapshot().notifications.length).toBeGreaterThan(initial.notifications.length);
+  });
+
+  it('supports citizen registration/login and officer registration/login/suspension in unified civicStore', async () => {
+    await civicStore.resetToDemoSeed();
+    saveCitizenSessionId(null);
+    saveOfficerSessionId(null);
+
+    // 1) Citizen registration & login (registration alone does not open a session)
+    const registeredCitizen = await civicStore.registerCitizen({
+      fullName: 'Geetha Sharma',
+      phone: '9886012345',
+      wardId: 'ward-04',
+      email: 'geetha@raichur.in',
+      defaultSmsConsent: true,
+      defaultWhatsappConsent: false,
+      password: 'MyPassword1',
+    });
+    expect(registeredCitizen.passwordHash).not.toBe('MyPassword1');
+    expect(getSavedCitizenSessionId()).toBeNull();
+
+    // Duplicate citizen phone rejected
+    await expect(
+      civicStore.registerCitizen({
+        fullName: 'Duplicate',
+        phone: '+91 98860 12345',
+        wardId: 'ward-04',
+        defaultSmsConsent: true,
+        defaultWhatsappConsent: true,
+        password: 'MyPassword1',
+      })
+    ).rejects.toThrow();
+
+    // Citizen login success & wrong password rejection
+    const loggedInCit = await civicStore.loginCitizen({
+      identifier: '9886012345',
+      password: 'MyPassword1',
+    });
+    expect(loggedInCit.id).toBe(registeredCitizen.id);
+    await expect(
+      civicStore.loginCitizen({ identifier: '9886012345', password: 'WrongPassword' })
+    ).rejects.toThrow();
+
+    // 2) Officer registration & login
+    const newOfficer = await civicStore.registerOfficer({
+      name: 'Santosh Kulkarni',
+      badgeId: 'RCR-SG-999',
+      role: 'service_officer',
+      departmentId: 'dept-traffic',
+      assignedWardIds: ['ward-04'],
+      designationEn: 'Ward 4 Signage Engineer',
+      phone: '9448099988',
+      email: 'santosh.sg@raichur.gov.in',
+      password: 'StaffPass99',
+    });
+    expect(newOfficer.badgeId).toBe('RCR-SG-999');
+    expect(newOfficer.passwordHash).not.toBe('StaffPass99');
+    expect(getSavedOfficerSessionId()).toBeNull();
+
+    // Login via badge ID and email
+    const byBadge = await civicStore.loginOfficer({
+      identifier: 'rcr-sg-999',
+      password: 'StaffPass99',
+    });
+    expect(byBadge.id).toBe(newOfficer.id);
+
+    const byEmail = await civicStore.loginOfficer({
+      identifier: 'santosh.sg@raichur.gov.in',
+      password: 'StaffPass99',
+    });
+    expect(byEmail.id).toBe(newOfficer.id);
+
+    // Duplicate badge rejected
+    await expect(
+      civicStore.registerOfficer({
+        name: 'Duplicate Badge',
+        badgeId: 'RCR-SG-999',
+        role: 'service_officer',
+        departmentId: 'dept-traffic',
+        assignedWardIds: ['ward-04'],
+        designationEn: 'Engineer',
+        phone: '9448099977',
+        email: 'dup@raichur.gov.in',
+        password: 'StaffPass99',
+      })
+    ).rejects.toThrow();
+
+    // Suspend officer -> login rejected -> reactivate -> login succeeds
+    await civicStore.setOfficerAccountStatus(newOfficer.id, 'suspended');
+    await expect(
+      civicStore.loginOfficer({ identifier: 'RCR-SG-999', password: 'StaffPass99' })
+    ).rejects.toThrow();
+
+    await civicStore.setOfficerAccountStatus(newOfficer.id, 'active');
+    const reactivated = await civicStore.loginOfficer({
+      identifier: 'RCR-SG-999',
+      password: 'StaffPass99',
+    });
+    expect(reactivated.accountStatus).toBe('active');
+  });
+});

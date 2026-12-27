@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    --civic-green: #0f5132;
+    --civic-green-dark: #0a3822;
+    --civic-green-soft: #e8f3ed;
+    --civic-maroon: #7f1d1d;
+    --civic-maroon-soft: #fdf2f2;
+    --civic-gold: #c6922c;
+    --civic-gold-light: #f6e7c3;
+    --sandstone-bg: #faf6ee;
+    --sandstone-surface: #f2ead9;
+    --ink-primary: #17211d;
+    --ink-muted: #4b5a53;
+  }
+
+  html {
+    font-family: "Plus Jakarta Sans", "Noto Sans Kannada", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--sandstone-bg);
+    color: var(--ink-primary);
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+.font-kannada {
+  font-family: "Noto Sans Kannada", "Tiro Kannada", "Plus Jakarta Sans", sans-serif;
+}
+
+/* Ensure Leaflet map containers work seamlessly inside mobile-first cards */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 1;
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.overdue-pulse {
+  animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

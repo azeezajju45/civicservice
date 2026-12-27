@@ -1,1 +1,35 @@
 # civicservice
+
+**Raichur City Civic Services** — A responsive civic issue reporting, photo EXIF GPS extraction, SLA escalation, and service tracking web application prototype for Raichur, Karnataka (English & ಕನ್ನಡ).
+
+## Features
+
+- **Login & Registration Gate**: Requires Citizen or Officer registration and sign-in before accessing portals (`AuthGatePage`).
+- **Citizen Flows**:
+  - **Home**: Quick-start reporting across 9 Raichur municipal service categories, 3-step guide, and sanitized public updates.
+  - **3-Step Issue Submission**: Automatically extracts EXIF GPS coordinates from original uploaded photos *before* low-bandwidth compression (`exifr`), detects multi-photo coordinate conflicts, falls back to device GPS or manual Leaflet map pin placement, and requires explicit pin confirmation.
+  - **Track & Citizen Feedback**: Verified lookup via Tracking Number + Mobile Number (plus instant list for signed-in citizens), 4-stage visual progress bar, plain-language public timeline, and repair confirmation (`Resolved → Closed`) or reopening (`Resolved → Reopened`).
+- **Officer Dashboard (RBAC)**:
+  - Role-based access for **Service Officer**, **Supervisor**, **Department Head**, and **Commissioner / Admin**.
+  - Search, multi-facet filters, List & interactive Raichur Map views with overdue/escalated badges, assignment/reassignment, status updates, internal staff notes (hidden from public views), CSV/JSON exports, and registered Staff Roster management.
+  - Configurable SLA response & resolution deadlines per service and priority, plus automatic reminder & 4-tier escalation (`Assigned Officer → Supervisor → Department Head → Commissioner / Admin`).
+- **SMS & WhatsApp Notification Logs**: Records separate SMS and WhatsApp events at every workflow step (`receipt`, `assigned`, `reassigned`, `acknowledged`, `in_progress`, `reminder`, `escalated`, `resolved`, `reopened`, `rejected`, `closed`) respecting per-channel citizen consent.
+
+## Run Locally
+
+```bash
+npm install
+npm run dev
+```
+
+Run tests and production build:
+
+```bash
+npm test
+npm run build
+```
+
+## Prototype Limitations
+
+- **Browser-Local Storage**: All complaints, photo attachments, user/officer accounts, and notification logs are stored locally in the current browser via `IndexedDB` (with `localStorage` fallback) in `src/store/civicStore.ts`. Records do not synchronize across devices.
+- **Simulated Notifications**: No live SMS or WhatsApp Business gateway credentials are stored or exposed in the browser. Notification entries in the Officer Dashboard are clearly labeled local prototype logs rather than real carrier delivery.
