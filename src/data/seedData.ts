@@ -45,7 +45,7 @@ export function createSeedDatabaseState(): CivicDatabaseState {
   const ward18 = getWardById('ward-18');
   const ward07 = getWardById('ward-07');
   const ward15 = getWardById('ward-15');
-  const ward29 = getWardById('ward-29');
+  const ward05 = getWardById('ward-05');
 
   const c1: ComplaintRecord = {
     id: 'cmp-seed-1',
@@ -56,10 +56,10 @@ export function createSeedDatabaseState(): CivicDatabaseState {
       'Pressurized municipal water has been leaking across the lane since early morning, reducing tap pressure in nearby homes.',
     wardId: ward12.id,
     wardName: ward12.nameEn,
-    nearbyLandmark: 'Teen Kandil Circle, Azad Nagar',
+    nearbyLandmark: 'Azad Nagar Chowk, Vidyabharati Road',
     location: {
-      lat: 16.2104,
-      lng: 77.3596,
+      lat: 16.1968,
+      lng: 77.3425,
       source: 'photo_exif',
       confirmedByCitizen: true,
     },
@@ -71,7 +71,7 @@ export function createSeedDatabaseState(): CivicDatabaseState {
         compressedSizeBytes: 98400,
         dataUrl: makeSeedPhotoSvgDataUrl('Water Pipeline Leak · Ward 12', '#0284c7'),
         mimeType: 'image/svg+xml',
-        exifGps: { lat: 16.2104, lng: 77.3596, cameraModel: 'Sample Android Camera' },
+        exifGps: { lat: 16.1968, lng: 77.3425, cameraModel: 'Sample Android Camera' },
         exifReadBeforeCompression: true,
       },
     ],
@@ -163,10 +163,10 @@ export function createSeedDatabaseState(): CivicDatabaseState {
       'Two-wheelers and autos are swerving near the entry lane due to a deep pothole filled with rainwater.',
     wardId: ward18.id,
     wardName: ward18.nameEn,
-    nearbyLandmark: 'Raichur Railway Station Auto Stand, Tippu Sultan Road',
+    nearbyLandmark: 'Raichur Railway Station Auto Stand, Station Road',
     location: {
-      lat: 16.2041,
-      lng: 77.3551,
+      lat: 16.1921,
+      lng: 77.339,
       source: 'photo_exif',
       confirmedByCitizen: true,
     },
@@ -178,7 +178,7 @@ export function createSeedDatabaseState(): CivicDatabaseState {
         compressedSizeBytes: 84200,
         dataUrl: makeSeedPhotoSvgDataUrl('Road Crater · Station Road', '#c6922c'),
         mimeType: 'image/svg+xml',
-        exifGps: { lat: 16.2041, lng: 77.3551 },
+        exifGps: { lat: 16.1921, lng: 77.339 },
         exifReadBeforeCompression: true,
       },
     ],
@@ -258,10 +258,10 @@ export function createSeedDatabaseState(): CivicDatabaseState {
       'Entire residential stretch near the park has been unlit for three nights, causing safety concerns for evening walkers.',
     wardId: ward07.id,
     wardName: ward07.nameEn,
-    nearbyLandmark: 'Nijalingappa Colony Park Gate',
+    nearbyLandmark: 'Nijalingappa Colony, Chetana Hospital Road',
     location: {
-      lat: 16.2139,
-      lng: 77.3446,
+      lat: 16.207,
+      lng: 77.3362,
       source: 'device_gps',
       confirmedByCitizen: true,
     },
@@ -353,10 +353,10 @@ export function createSeedDatabaseState(): CivicDatabaseState {
       'Organic vegetable refuse has spilled onto the side lane near Osmania Market entrance since yesterday evening.',
     wardId: ward15.id,
     wardName: ward15.nameEn,
-    nearbyLandmark: 'APMC Gunj Gate No. 2',
+    nearbyLandmark: 'APMC Gunj Gate, Siya Talab Road',
     location: {
-      lat: 16.2089,
-      lng: 77.3676,
+      lat: 16.2157,
+      lng: 77.3555,
       source: 'manual_pin',
       confirmedByCitizen: true,
     },
@@ -423,12 +423,12 @@ export function createSeedDatabaseState(): CivicDatabaseState {
     title: 'Blocked roadside stormwater drain near RIMS Hospital front gate',
     description:
       'Silt and plastic debris blocking the stormwater culvert causing stagnant water along the pedestrian entrance.',
-    wardId: ward29.id,
-    wardName: ward29.nameEn,
-    nearbyLandmark: 'RIMS Teaching Hospital Main Gate, Vidya Nagar',
+    wardId: ward05.id,
+    wardName: ward05.nameEn,
+    nearbyLandmark: 'RIMS Teaching Hospital Main Gate, Hyderabad Road',
     location: {
-      lat: 16.2185,
-      lng: 77.3392,
+      lat: 16.2313,
+      lng: 77.3606,
       source: 'photo_exif',
       confirmedByCitizen: true,
     },

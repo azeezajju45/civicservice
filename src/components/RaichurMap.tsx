@@ -162,7 +162,7 @@ export const RaichurMap: React.FC<RaichurMapProps> = (props) => {
       });
       markerRef.current = marker;
 
-      map.panTo([props.lat, props.lng], { animate: true });
+      map.setView([props.lat, props.lng], Math.max(map.getZoom(), 15), { animate: true });
     }
 
     return () => {

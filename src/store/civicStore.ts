@@ -190,7 +190,30 @@ class UnifiedCivicStore {
           ? {
               ...seedDefaults,
               ...existing,
-              citizenUsers:
+              complaints: (() => {
+                const seedById = new Map(seedDefaults.complaints.map((c) => [c.id, c]));
+                const oldSeedCoords = new Set([
+                  '16.2104,77.3596',
+                  '16.2041,77.3551',
+                  '16.2139,77.3446',
+                  '16.2089,77.3676',
+                  '16.2185,77.3392',
+                ]);
+                return existing.complaints.map((cmp) => {
+                  const seedMatch = seedById.get(cmp.id);
+                  if (!seedMatch) return cmp;
+                  const coordKey = `${cmp.location.lat},${cmp.location.lng}`;
+                  if (!oldSeedCoords.has(coordKey)) return cmp;
+                  return {
+                    ...cmp,
+                    wardId: seedMatch.wardId,
+                    wardName: seedMatch.wardName,
+                    nearbyLandmark: seedMatch.nearbyLandmark,
+                    location: seedMatch.location,
+                  };
+                });
+              })(),
+            citizenUsers:
                 Array.isArray(existing.citizenUsers) && existing.citizenUsers.length > 0
                   ? existing.citizenUsers
                   : seedDefaults.citizenUsers,

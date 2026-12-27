@@ -287,10 +287,13 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
     applyWardSuggestionFromCoords(lat, lng);
   };
 
-  const handleJumpToWardPin = (selectedWardId: string) => {
+  const handleJumpToWardPin = (selectedWardId: string, forceMove = false) => {
     setWardId(selectedWardId);
     const ward = RAICHUR_WARDS.find((w) => w.id === selectedWardId);
-    if (ward && pinLat === null) {
+    if (!ward) return;
+    const hasExifPin =
+      locationSource === 'photo_exif' || locationSource === 'photo_exif_conflict_resolved';
+    if (forceMove || !hasExifPin) {
       setPinLat(ward.centerLat);
       setPinLng(ward.centerLng);
       setLocationSource('manual_pin');
@@ -303,14 +306,14 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
       variant === 'azad'
         ? await createGeotaggedSampleJpegFile({
             fileName: 'sample-azad-nagar-water-leak.jpg',
-            lat: 16.2105,
-            lng: 77.3595,
-            label: 'Azad Nagar Teen Kandil Water Leak',
+            lat: 16.1968,
+            lng: 77.3425,
+            label: 'Azad Nagar Water Leak',
           })
         : await createGeotaggedSampleJpegFile({
             fileName: 'sample-station-road-pothole.jpg',
-            lat: 16.2042,
-            lng: 77.3552,
+            lat: 16.1921,
+            lng: 77.339,
             label: 'Station Road Approach Pothole',
           });
     await handleFilesSelected([sampleFile]);
@@ -912,10 +915,19 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
                   const selWard = RAICHUR_WARDS.find((w) => w.id === wardId);
                   if (!selWard) return null;
                   return (
-                    <p className="mt-1 text-[11px] text-[#4b5a53]">
-                      {lang === 'kn' ? 'ಪ್ರಮುಖ ಪ್ರದೇಶಗಳು: ' : 'Covers: '}
-                      {selWard.landmarks.join(', ')}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#4b5a53]">
+                      <span>
+                        {lang === 'kn' ? 'ಪ್ರಮುಖ ಪ್ರದೇಶಗಳು: ' : 'Covers: '}
+                        {selWard.landmarks.join(', ')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleJumpToWardPin(wardId, true)}
+                        className="font-bold text-[#0f5132] hover:underline"
+                      >
+                        {lang === 'kn' ? 'ಪಿನ್ ಇಲ್ಲಿಗೆ ಸರಿಸಿ' : 'Center pin here'}
+                      </button>
+                    </div>
                   );
                 })()}
               </div>

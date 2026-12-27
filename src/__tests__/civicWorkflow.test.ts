@@ -4,6 +4,7 @@ import {
   OFFICERS,
   RAICHUR_WARDS,
   SERVICE_CATEGORIES,
+  findNearestWard,
   getOfficerById,
   routeComplaintToDepartmentAndOfficer,
 } from '../data/raichurCatalog';
@@ -73,6 +74,13 @@ describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
   it('routes all 9 service categories and emits SMS + WhatsApp notifications at every step', () => {
     expect(RAICHUR_WARDS).toHaveLength(35);
     expect(SERVICE_CATEGORIES).toHaveLength(9);
+    for (const ward of RAICHUR_WARDS) {
+      expect(findNearestWard(ward.centerLat, ward.centerLng).id).toBe(ward.id);
+    }
+    expect(findNearestWard(16.1921, 77.339).id).toBe('ward-18'); // Raichur Railway Station
+    expect(findNearestWard(16.1991, 77.3491).id).toBe('ward-19'); // Raichur Fort
+    expect(findNearestWard(16.2313, 77.3606).id).toBe('ward-05'); // RIMS Medical Campus
+    expect(findNearestWard(16.2515, 77.362).id).toBe('ward-35'); // Yeramarus Campus
     for (const cat of SERVICE_CATEGORIES) {
       for (const ward of RAICHUR_WARDS) {
         const routed = routeComplaintToDepartmentAndOfficer(cat.id, ward.id);
