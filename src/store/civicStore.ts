@@ -1,3 +1,4 @@
+import { ALL_WARD_IDS, OFFICERS } from '../data/raichurCatalog';
 import { createSeedDatabaseState } from '../data/seedData';
 import {
   CitizenUser,
@@ -193,10 +194,17 @@ class UnifiedCivicStore {
                 Array.isArray(existing.citizenUsers) && existing.citizenUsers.length > 0
                   ? existing.citizenUsers
                   : seedDefaults.citizenUsers,
-              officers:
-                Array.isArray(existing.officers) && existing.officers.length > 0
-                  ? existing.officers
-                  : seedDefaults.officers,
+            officers: (() => {
+                if (!Array.isArray(existing.officers) || existing.officers.length === 0) {
+                  return seedDefaults.officers;
+                }
+                const catalogById = new Map(OFFICERS.map((o) => [o.id, o]));
+                return existing.officers.map((off) => {
+                  if (off.isSeeded === false) return off;
+                  const fresh = catalogById.get(off.id);
+                  return fresh ? { ...off, assignedWardIds: fresh.assignedWardIds } : off;
+                });
+              })(),
             }
           : seedDefaults;
 
@@ -575,9 +583,7 @@ class UnifiedCivicStore {
       role: params.role,
       departmentId: params.role === 'commissioner' ? 'all' : params.departmentId,
       assignedWardIds:
-        params.role === 'commissioner'
-          ? ['ward-04', 'ward-07', 'ward-12', 'ward-15', 'ward-18', 'ward-22', 'ward-29', 'ward-33']
-          : params.assignedWardIds,
+        params.role === 'commissioner' ? ALL_WARD_IDS : params.assignedWardIds,
       designationEn: params.designationEn.trim() || 'Civic Staff Officer',
       designationKn: params.designationEn.trim() || 'ನಾಗರಿಕ ಸೇವಾ ಅಧಿಕಾರಿ',
       phone: normalizeIndianPhone(params.phone),

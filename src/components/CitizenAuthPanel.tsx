@@ -58,7 +58,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
   // Register fields
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [wardId, setWardId] = useState(RAICHUR_WARDS[2].id);
+  const [wardId, setWardId] = useState('ward-12');
   const [email, setEmail] = useState('');
   const [smsConsent, setSmsConsent] = useState(true);
   const [waConsent, setWaConsent] = useState(true);

@@ -61,12 +61,12 @@ export const RaichurMap: React.FC<RaichurMapProps> = (props) => {
     const wardGroup = L.layerGroup().addTo(map);
     for (const ward of RAICHUR_WARDS) {
       L.circle([ward.centerLat, ward.centerLng], {
-        radius: 360,
+        radius: 230,
         color: '#0f5132',
         weight: 1,
-        opacity: 0.35,
+        opacity: 0.3,
         fillColor: '#c6922c',
-        fillOpacity: 0.06,
+        fillOpacity: 0.05,
       })
         .bindTooltip(`W${ward.number}: ${ward.nameEn.split('–')[1]?.trim() ?? ward.nameEn}`, {
           direction: 'center',

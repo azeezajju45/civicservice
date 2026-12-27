@@ -68,7 +68,7 @@ export const AuthGatePage: React.FC<AuthGatePageProps> = ({
   // Citizen Register
   const [citName, setCitName] = useState('');
   const [citPhone, setCitPhone] = useState('');
-  const [citWardId, setCitWardId] = useState(RAICHUR_WARDS[2].id);
+  const [citWardId, setCitWardId] = useState('ward-12');
   const [citEmail, setCitEmail] = useState('');
   const [citSms, setCitSms] = useState(true);
   const [citWa, setCitWa] = useState(true);
@@ -840,7 +840,7 @@ export const AuthGatePage: React.FC<AuthGatePageProps> = ({
                       Select All
                     </button>
                   </div>
-                  <div className="grid grid-cols-2 gap-1">
+                  <div className="grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
                     {RAICHUR_WARDS.map((w) => (
                       <label key={w.id} className="flex items-center gap-1.5">
                         <input

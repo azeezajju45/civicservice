@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SLA_RULES,
   OFFICERS,
+  RAICHUR_WARDS,
   SERVICE_CATEGORIES,
   getOfficerById,
   routeComplaintToDepartmentAndOfficer,
@@ -70,11 +71,15 @@ describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
   });
 
   it('routes all 9 service categories and emits SMS + WhatsApp notifications at every step', () => {
+    expect(RAICHUR_WARDS).toHaveLength(35);
     expect(SERVICE_CATEGORIES).toHaveLength(9);
     for (const cat of SERVICE_CATEGORIES) {
-      const routed = routeComplaintToDepartmentAndOfficer(cat.id, 'ward-12');
-      expect(routed.department.id).toBe(cat.departmentId);
-      expect(routed.officer.role).toBe('service_officer');
+      for (const ward of RAICHUR_WARDS) {
+        const routed = routeComplaintToDepartmentAndOfficer(cat.id, ward.id);
+        expect(routed.department.id).toBe(cat.departmentId);
+        expect(routed.officer.role).toBe('service_officer');
+        expect(routed.officer.assignedWardIds).toContain(ward.id);
+      }
     }
 
     const seed = createSeedDatabaseState();

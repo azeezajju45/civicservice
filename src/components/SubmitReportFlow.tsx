@@ -118,7 +118,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
   // Step 2: Photo & Map Pin
   const [photos, setPhotos] = useState<PhotoAttachment[]>([]);
   const [isProcessingPhotos, setIsProcessingPhotos] = useState(false);
-  const [wardId, setWardId] = useState(loggedInCitizen?.wardId ?? RAICHUR_WARDS[2].id);
+  const [wardId, setWardId] = useState(loggedInCitizen?.wardId ?? 'ward-12');
   const [nearbyLandmark, setNearbyLandmark] = useState('');
 
   const [pinLat, setPinLat] = useState<number | null>(null);
@@ -908,6 +908,16 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
                     </option>
                   ))}
                 </select>
+                {(() => {
+                  const selWard = RAICHUR_WARDS.find((w) => w.id === wardId);
+                  if (!selWard) return null;
+                  return (
+                    <p className="mt-1 text-[11px] text-[#4b5a53]">
+                      {lang === 'kn' ? 'ಪ್ರಮುಖ ಪ್ರದೇಶಗಳು: ' : 'Covers: '}
+                      {selWard.landmarks.join(', ')}
+                    </p>
+                  );
+                })()}
               </div>
 
               <div>
