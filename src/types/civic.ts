@@ -116,6 +116,7 @@ export type NotificationWorkflowStep =
 export type NotificationDeliveryStatus =
   | 'gateway_sent'
   | 'gateway_failed'
+  | 'manual_dispatched'
   | 'simulated_sent'
   | 'consent_withheld'
   | 'simulated_failed';

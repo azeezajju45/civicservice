@@ -27,7 +27,11 @@ import {
   saveCitizenSessionId,
   saveOfficerSessionId,
 } from '../store/civicStore';
-import { dispatchNotificationsViaGateway } from '../utils/notificationDispatcher';
+import {
+  buildSmsShareUrl,
+  buildWhatsAppShareUrl,
+  dispatchNotificationsViaGateway,
+} from '../utils/notificationDispatcher';
 
 describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
   it('extracts embedded EXIF GPS from original JPEG before compression and flags conflicting multi-photo GPS', async () => {
@@ -462,5 +466,15 @@ describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+
+    // Verify 1-tap WhatsApp & SMS share URLs and manual dispatch tracking
+    const waUrl = buildWhatsAppShareUrl('+91 99001 44556', 'Work started');
+    const smsUrl = buildSmsShareUrl('9900144556', 'Work started');
+    expect(waUrl).toContain('https://wa.me/919900144556?text=');
+    expect(smsUrl).toContain('sms:+919900144556?body=');
+
+    await civicStore.updateNotificationStatus(latestNotifs[0].id, 'mark_manual_sent');
+    const afterManual = civicStore.getSnapshot().notifications.find((n) => n.id === latestNotifs[0].id)!;
+    expect(afterManual.deliveryStatus).toBe('manual_dispatched');
   });
 });

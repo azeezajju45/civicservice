@@ -131,6 +131,19 @@ class UnifiedCivicStore {
         }
       };
     }
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('storage', (evt) => {
+        if (evt.key === LS_FALLBACK_KEY && evt.newValue) {
+          try {
+            this.state = JSON.parse(evt.newValue) as CivicDatabaseState;
+            this.emit();
+          } catch {
+            // ignore malformed JSON
+          }
+        }
+      });
+    }
   }
 
   subscribe(listener: Listener): () => void {
@@ -386,11 +399,25 @@ class UnifiedCivicStore {
 
   async updateNotificationStatus(
     notificationId: string,
-    mode: 'retry' | 'simulate_failure'
+    mode: 'retry' | 'simulate_failure' | 'mark_manual_sent'
   ): Promise<void> {
     const current = await this.init();
     const target = current.notifications.find((n) => n.id === notificationId);
     if (!target) return;
+
+    if (mode === 'mark_manual_sent') {
+      const updated = current.notifications.map((n) =>
+        n.id === notificationId
+          ? {
+              ...n,
+              deliveryStatus: 'manual_dispatched' as const,
+              failureReason: undefined,
+            }
+          : n
+      );
+      await this.commit({ ...current, notifications: updated });
+      return;
+    }
 
     if (mode === 'simulate_failure') {
       const updated = current.notifications.map((n) =>

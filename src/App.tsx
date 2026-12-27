@@ -139,7 +139,15 @@ export function App() {
               saveOfficerSessionId(null);
               setLoggedInOfficerId(null);
               setLoggedInCitizenId(user.id);
-              setView(trackPrefill.tracking ? 'track' : 'home');
+              if (trackPrefill.tracking) {
+                setTrackPrefill((prev) => ({
+                  tracking: prev.tracking,
+                  phone: prev.phone || user.phone,
+                }));
+                setView('track');
+              } else {
+                setView('home');
+              }
               return user;
             }}
             onRegisterCitizen={(params) => civicStore.registerCitizen(params)}

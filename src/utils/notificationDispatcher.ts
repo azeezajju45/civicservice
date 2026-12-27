@@ -17,6 +17,23 @@ interface DispatchApiResultItem {
   error?: string;
 }
 
+export function formatDigitsForWhatsApp(rawPhone: string): string {
+  const digits = rawPhone.replace(/\D/g, '');
+  if (digits.length === 10) return `91${digits}`;
+  if (digits.length === 12 && digits.startsWith('91')) return digits;
+  return digits;
+}
+
+export function buildWhatsAppShareUrl(phone: string, message: string): string {
+  const digits = formatDigitsForWhatsApp(phone);
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildSmsShareUrl(phone: string, message: string): string {
+  const digits = formatDigitsForWhatsApp(phone);
+  return `sms:+${digits}?body=${encodeURIComponent(message)}`;
+}
+
 export async function checkServerGatewayStatus(): Promise<GatewayStatusResponse> {
   if (typeof window === 'undefined' || typeof fetch !== 'function') {
     return {

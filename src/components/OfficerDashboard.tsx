@@ -20,7 +20,12 @@ import {
   SlaRule,
 } from '../types/civic';
 import { formatBytes } from '../utils/exifGps';
-import { GatewayStatusResponse, checkServerGatewayStatus } from '../utils/notificationDispatcher';
+import {
+  GatewayStatusResponse,
+  buildSmsShareUrl,
+  buildWhatsAppShareUrl,
+  checkServerGatewayStatus,
+} from '../utils/notificationDispatcher';
 import {
   GATEWAY_INTEGRATION_CONTRACT,
   canOfficerPerform,
@@ -43,7 +48,9 @@ import {
   Bell,
   CheckCircle2,
   Clock,
+  Copy,
   Download,
+  ExternalLink,
   FileSpreadsheet,
   Filter,
   List,
@@ -94,7 +101,10 @@ interface OfficerDashboardProps {
     remindedCount: number;
   }>;
   onUpdateSlaRules: (rules: SlaRule[]) => Promise<void>;
-  onNotificationAction: (id: string, mode: 'retry' | 'simulate_failure') => Promise<void>;
+  onNotificationAction: (
+    id: string,
+    mode: 'retry' | 'simulate_failure' | 'mark_manual_sent'
+  ) => Promise<void>;
   onResetDemoData: () => Promise<void>;
 }
 
@@ -143,6 +153,8 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
   const [internalNoteInput, setInternalNoteInput] = useState('');
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [recentNotifComplaintId, setRecentNotifComplaintId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Notification log filters
   const [notifChannelFilter, setNotifChannelFilter] = useState<'all' | 'SMS' | 'WhatsApp'>('all');
@@ -264,6 +276,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
       setStatusUpdateNote('');
       setRejectReason('');
       setShowRejectBox(false);
+      setRecentNotifComplaintId(selectedComplaint.id);
       const sentViaServer = Boolean(
         gatewayStatus?.smsConfigured || gatewayStatus?.whatsappConfigured
       );
@@ -294,6 +307,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
     });
     setReassignReason('');
     setReassignTargetId('');
+    setRecentNotifComplaintId(selectedComplaint.id);
     setActionFeedback(
       lang === 'kn'
         ? `ದೂರನ್ನು ${target.name} ಅವರಿಗೆ ಮರುನಿಯೋಜಿಸಲಾಗಿದೆ.`
@@ -590,14 +604,86 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
       </div>
 
       {actionFeedback && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-950">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-            <span>{actionFeedback}</span>
+        <div className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-950">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+              <span>{actionFeedback}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setActionFeedback(null);
+                setRecentNotifComplaintId(null);
+              }}
+              className="underline"
+            >
+              Dismiss
+            </button>
           </div>
-          <button type="button" onClick={() => setActionFeedback(null)} className="underline">
-            Dismiss
-          </button>
+
+          {/* 1-tap direct device WhatsApp & SMS buttons whenever server carrier API isn't configured */}
+          {recentNotifComplaintId && (() => {
+            const latestPair = notifications
+              .filter(
+                (n) =>
+                  n.complaintId === recentNotifComplaintId &&
+                  n.consentGranted &&
+                  n.deliveryStatus !== 'gateway_sent'
+              )
+              .slice(0, 2);
+            if (latestPair.length === 0) return null;
+            return (
+              <div className="flex flex-wrap items-center gap-2 border-t border-emerald-200 pt-2">
+                <span className="text-[11px] font-bold text-emerald-900">
+                  {lang === 'kn'
+                    ? 'ಈಗಲೇ ನಾಗರಿಕರಿಗೆ ನೇರವಾಗಿ ಕಳುಹಿಸಿ:'
+                    : 'Send directly from your device right now:'}
+                </span>
+                {latestPair.map((n) => {
+                  const msg = lang === 'kn' ? n.messageKn : n.messageEn;
+                  const href =
+                    n.channel === 'WhatsApp'
+                      ? buildWhatsAppShareUrl(n.recipientPhone, msg)
+                      : buildSmsShareUrl(n.recipientPhone, msg);
+                  return (
+                    <React.Fragment key={n.id}>
+                      <a
+                        href={href}
+                        target={n.channel === 'WhatsApp' ? '_blank' : undefined}
+                        rel={n.channel === 'WhatsApp' ? 'noopener noreferrer' : undefined}
+                        onClick={() => {
+                          void onNotificationAction(n.id, 'mark_manual_sent');
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[11px] font-extrabold text-white shadow-xs ${
+                          n.channel === 'WhatsApp'
+                            ? 'bg-emerald-700 hover:bg-emerald-800'
+                            : 'bg-[#0f5132] hover:bg-[#0a3822]'
+                        }`}
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        <span>
+                          {n.channel === 'WhatsApp' ? 'Open WhatsApp Chat' : 'Open SMS App'}
+                        </span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(msg);
+                          setCopiedId(n.id);
+                          setTimeout(() => setCopiedId(null), 2000);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                      >
+                        <Copy className="h-3 w-3" />
+                        <span>{copiedId === n.id ? 'Copied!' : `Copy ${n.channel}`}</span>
+                      </button>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1394,6 +1480,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
             >
               <option value="all">All Delivery States</option>
               <option value="gateway_sent">Sent via Server Gateway</option>
+              <option value="manual_dispatched">Sent via Officer Device</option>
               <option value="gateway_failed">Gateway Delivery Failed</option>
               <option value="simulated_sent">Simulated Log (No Gateway)</option>
               <option value="consent_withheld">Consent Withheld</option>
@@ -1433,10 +1520,11 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                     <span className="font-mono text-[#4b5a53]">{n.recipientPhone}</span>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`rounded-full px-2.5 py-0.5 font-bold ${
-                        n.deliveryStatus === 'gateway_sent'
+                        n.deliveryStatus === 'gateway_sent' ||
+                        n.deliveryStatus === 'manual_dispatched'
                           ? 'bg-emerald-100 text-emerald-900'
                           : n.deliveryStatus === 'simulated_sent'
                           ? 'bg-amber-100 text-amber-900'
@@ -1448,6 +1536,8 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                     >
                       {n.deliveryStatus === 'gateway_sent'
                         ? `Sent via ${n.providerName ?? 'Gateway'}`
+                        : n.deliveryStatus === 'manual_dispatched'
+                        ? 'Sent via Officer Device'
                         : n.deliveryStatus === 'gateway_failed'
                         ? 'Gateway Delivery Failed'
                         : n.deliveryStatus === 'simulated_sent'
@@ -1456,6 +1546,31 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                         ? 'Simulated Failure'
                         : 'Consent Withheld'}
                     </span>
+
+                    {n.consentGranted && n.deliveryStatus !== 'gateway_sent' && (
+                      <a
+                        href={
+                          n.channel === 'WhatsApp'
+                            ? buildWhatsAppShareUrl(
+                                n.recipientPhone,
+                                lang === 'kn' ? n.messageKn : n.messageEn
+                              )
+                            : buildSmsShareUrl(
+                                n.recipientPhone,
+                                lang === 'kn' ? n.messageKn : n.messageEn
+                              )
+                        }
+                        target={n.channel === 'WhatsApp' ? '_blank' : undefined}
+                        rel={n.channel === 'WhatsApp' ? 'noopener noreferrer' : undefined}
+                        onClick={() => {
+                          void onNotificationAction(n.id, 'mark_manual_sent');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0f5132] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#0a3822]"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        <span>{n.channel === 'WhatsApp' ? 'Send WhatsApp' : 'Send SMS'}</span>
+                      </a>
+                    )}
 
                     {n.consentGranted && n.deliveryStatus === 'simulated_sent' && (
                       <button

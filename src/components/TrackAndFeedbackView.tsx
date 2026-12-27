@@ -656,7 +656,8 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                   </div>
                   <span
                     className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                      n.deliveryStatus === 'gateway_sent'
+                      n.deliveryStatus === 'gateway_sent' ||
+                      n.deliveryStatus === 'manual_dispatched'
                         ? 'bg-emerald-100 text-emerald-900'
                         : n.deliveryStatus === 'gateway_failed' ||
                           n.deliveryStatus === 'simulated_failed'
@@ -670,6 +671,10 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                       ? lang === 'kn'
                         ? 'ಗೇಟ್‌ವೇ ಮೂಲಕ ಕಳುಹಿಸಲಾಗಿದೆ'
                         : `Sent via ${n.providerName ?? 'Gateway'}`
+                      : n.deliveryStatus === 'manual_dispatched'
+                      ? lang === 'kn'
+                        ? 'ಅಧಿಕಾರಿ ಸಾಧನದಿಂದ ಕಳುಹಿಸಲಾಗಿದೆ'
+                        : 'Sent via Officer Device'
                       : n.deliveryStatus === 'gateway_failed'
                       ? lang === 'kn'
                         ? 'ಕಳುಹಿಸಲು ವಿಫಲವಾಗಿದೆ'
