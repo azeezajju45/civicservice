@@ -53,7 +53,13 @@ export const CivicHeader: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#d9ceb8] bg-white shadow-sm">
+    <header
+      className={`sticky top-0 z-40 border-b shadow-sm ${
+        isAuthenticated
+          ? 'border-white/60 bg-white/65 backdrop-blur-md'
+          : 'border-[#d9ceb8] bg-white'
+      }`}
+    >
       {/* Compact civic top bar */}
       <div className="bg-[#7f1d1d] text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6">
@@ -74,7 +80,13 @@ export const CivicHeader: React.FC<HeaderProps> = ({
       </div>
 
       {/* Main Header with Raichur City Corporation Seal */}
-      <div className="border-b-2 border-[#c6922c]/40 bg-[#faf6ee]">
+      <div
+        className={
+          isAuthenticated
+            ? 'border-b border-[#c6922c]/30 bg-white/40'
+            : 'border-b-2 border-[#c6922c]/40 bg-[#faf6ee]'
+        }
+      >
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-3 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <button
@@ -117,7 +129,7 @@ export const CivicHeader: React.FC<HeaderProps> = ({
                       className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition sm:text-sm ${
                         isActive
                           ? 'bg-[#0f5132] text-white shadow-sm'
-                          : 'bg-white text-[#17211d] border border-[#ddd2bc] hover:bg-[#e8f3ed]'
+                          : 'bg-white/70 text-[#17211d] border border-[#ddd2bc]/80 hover:bg-[#e8f3ed]/90'
                       }`}
                     >
                       {item.icon}
@@ -147,7 +159,7 @@ export const CivicHeader: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onSignOut}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#cfc3aa] bg-white px-3 py-2 text-xs font-bold text-[#7f1d1d] hover:bg-red-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#cfc3aa] bg-white/70 px-3 py-2 text-xs font-bold text-[#7f1d1d] hover:bg-red-50"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>{lang === 'kn' ? 'ಲಾಗ್ ಔಟ್' : 'Sign Out'}</span>
@@ -167,7 +179,7 @@ export const CivicFooter: React.FC<{
 }> = ({ lang, onNavigate, showNavLinks = false }) => {
   const t = UI_TEXT[lang];
   return (
-    <footer className="mt-12 border-t-4 border-[#c6922c] bg-[#0a3822] text-[#e6efe9]">
+    <footer className="mt-12 border-t-4 border-[#c6922c] bg-[#0a3822]/90 backdrop-blur-sm text-[#e6efe9]">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center">
           {/* Karnataka Government Emblem Identity Area */}

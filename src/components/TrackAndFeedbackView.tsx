@@ -149,7 +149,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Lookup Form */}
-      <section className="rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm sm:p-6">
+      <section className="rounded-2xl border border-white/75 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-extrabold text-[#0f5132] sm:text-2xl">
@@ -256,7 +256,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                   setSearchError(null);
                   setFeedbackDoneMsg(null);
                 }}
-                className="rounded-lg border border-[#d9ceb8] bg-[#faf6ee] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#0f5132] hover:bg-[#e8f3ed]"
+                className="rounded-lg border border-[#d9ceb8] bg-white/65 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#0f5132] hover:bg-[#e8f3ed]"
               >
                 {c.trackingNumber} ({c.status})
               </button>
@@ -282,7 +282,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
       {/* Verified Report Result */}
       {activeComplaint && publicSummary && (
         <div className="space-y-6">
-          <section className="rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm sm:p-6">
+          <section className="rounded-2xl border border-white/75 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#efe7d6] pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -299,7 +299,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                 <p className="mt-1 text-sm text-[#4b5a53]">{activeComplaint.description}</p>
               </div>
 
-              <div className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3 text-xs space-y-1.5">
+              <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3 text-xs space-y-1.5">
                 <EscalationBadge level={activeComplaint.escalationLevel} lang={lang} />
                 <div className="pt-1">
                   <span className="text-[#5e6d65]">
@@ -316,7 +316,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
 
             {/* Easy 4-stage visual progress bar */}
             {activeComplaint.status !== 'Rejected' && (
-              <div className="mt-4 grid grid-cols-4 gap-2 rounded-xl border border-[#e7decb] bg-[#faf6ee] p-3 text-center text-[11px] font-bold">
+              <div className="mt-4 grid grid-cols-4 gap-2 rounded-xl border border-[#e7decb] bg-white/55 p-3 text-center text-[11px] font-bold">
                 {[
                   {
                     label: lang === 'kn' ? '1. ಸ್ವೀಕೃತ' : '1. Received',
@@ -340,7 +340,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                     className={`rounded-lg py-1.5 px-1 ${
                       stage.reached
                         ? 'bg-[#0f5132] text-white'
-                        : 'bg-white text-[#6d7c74] border border-[#e2d8c5]'
+                        : 'bg-white/70 text-[#6d7c74] border border-[#e2d8c5]'
                     }`}
                   >
                     {stage.label}
@@ -362,7 +362,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
               <div className="space-y-4 md:col-span-7">
                 {/* Department & Responsible Officer */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3.5 text-xs">
+                  <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3.5 text-xs">
                     <p className="font-bold uppercase tracking-wider text-[#5e6d65]">
                       {lang === 'kn' ? 'ಜವಾಬ್ದಾರಿಯುತ ವಿಭಾಗ' : 'Responsible Department'}
                     </p>
@@ -379,7 +379,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3.5 text-xs">
+                  <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3.5 text-xs">
                     <p className="font-bold uppercase tracking-wider text-[#5e6d65]">
                       {lang === 'kn' ? 'ಪ್ರಸ್ತುತ ಹೊಣೆಗಾರ ಅಧಿಕಾರಿ' : 'Current Handling Officer'}
                     </p>
@@ -412,7 +412,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                 </div>
 
                 {/* Plain-language Public Timeline (internal notes strictly excluded!) */}
-                <div className="rounded-xl border border-[#e2d8c5] bg-white p-4">
+                <div className="rounded-xl border border-[#e2d8c5] bg-white/70 p-4">
                   <h4 className="text-sm font-extrabold text-[#0f5132]">
                     {lang === 'kn' ? 'ಸಾರ್ವಜನಿಕ ಪ್ರಗತಿ ಕಾಲಾನುಕ್ರಮ' : 'Plain-Language Public Timeline'}
                   </h4>
@@ -434,7 +434,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
 
               {/* Map & Photos */}
               <div className="space-y-4 md:col-span-5">
-                <div className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3 text-xs space-y-2">
+                <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3 text-xs space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-[#17211d]">
                       {activeComplaint.wardName}
@@ -455,7 +455,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                 </div>
 
                 {activeComplaint.photos.length > 0 && (
-                  <div className="rounded-xl border border-[#e2d8c5] bg-white p-3">
+                  <div className="rounded-xl border border-[#e2d8c5] bg-white/70 p-3">
                     <p className="mb-2 text-xs font-bold text-[#17211d]">
                       {lang === 'kn' ? 'ಸಲ್ಲಿಸಿದ ಫೋಟೋಗಳು' : 'Attached Evidence Photos'}
                     </p>
@@ -479,7 +479,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
           {(activeComplaint.status === 'Resolved' ||
             activeComplaint.status === 'Closed' ||
             activeComplaint.citizenFeedback) && (
-            <section className="rounded-2xl border-2 border-[#0f5132]/30 bg-white p-5 shadow-sm sm:p-6">
+            <section className="rounded-2xl border-2 border-[#0f5132]/30 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] sm:p-6">
               <h3 className="text-base font-extrabold text-[#0f5132] sm:text-lg">
                 {lang === 'kn'
                   ? 'ನಾಗರಿಕ ದೃಢೀಕರಣ ಮತ್ತು ಮರುತೆರೆಯುವಿಕೆ'
@@ -517,7 +517,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
                   </p>
 
                   {!reopenMode && activeComplaint.status === 'Resolved' && (
-                    <div className="space-y-3 rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-4">
+                    <div className="space-y-3 rounded-xl border border-[#e2d8c5] bg-white/55 p-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-bold text-[#17211d]">
                           {lang === 'kn' ? 'ಸೇವಾ ಗುಣಮಟ್ಟ:' : 'Rate Repair Quality:'}
@@ -627,7 +627,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
           )}
 
           {/* Citizen SMS & WhatsApp Updates Log for this Ticket */}
-          <section className="rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm">
+          <section className="rounded-2xl border border-[#ddd2bc] bg-white/65 p-5 shadow-sm backdrop-blur-[2px]">
             <h4 className="text-sm font-extrabold text-[#0f5132]">
               {lang === 'kn'
                 ? 'ನಿಮ್ಮ SMS ಮತ್ತು WhatsApp ಅಧಿಸೂಚನೆ ಇತಿಹಾಸ (ಮಾದರಿ)'
@@ -637,7 +637,7 @@ export const TrackAndFeedbackView: React.FC<TrackAndFeedbackViewProps> = ({
               {complaintNotifs.map((n) => (
                 <div
                   key={n.id}
-                  className="flex flex-col gap-1 rounded-xl border border-[#ebe3d3] bg-[#faf6ee] px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-1 rounded-xl border border-white/70 bg-white/55 px-3 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-start gap-2">
                     {n.channel === 'SMS' ? (

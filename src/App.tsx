@@ -106,20 +106,20 @@ export function App() {
   return (
     <div
       className={`relative flex min-h-screen flex-col ${
-        isAuthenticated ? 'bg-[#faf6ee]' : 'bg-[#faf6ee]'
+        isAuthenticated ? 'bg-white' : 'bg-[#faf6ee]'
       } ${lang === 'kn' ? 'font-kannada' : ''}`}
     >
-      {/* Light-theme Raichur landmark watermark background shown only after login */}
+      {/* Light-theme Raichur landmark background shown only after login */}
       {isAuthenticated && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#faf6ee]"
+          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-white"
         >
           <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.22] saturate-[0.85]"
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.82] brightness-[1.03] contrast-[1.05] saturate-[1.05]"
             style={{ backgroundImage: "url('/assets/raichur-landmark-bg.jpg')" }}
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/45 via-[#faf6ee]/30 to-[#f4ecdc]/55" />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-white/15" />
         </div>
       )}
 
@@ -139,7 +139,7 @@ export function App() {
 
       <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-6">
         {!hydrated && (
-          <div className="mb-4 rounded-xl border border-[#e2d8c5] bg-white px-4 py-2 text-xs text-[#4b5a53]">
+          <div className="mb-4 rounded-xl border border-[#e2d8c5] bg-white/75 backdrop-blur-sm px-4 py-2 text-xs text-[#4b5a53]">
             {lang === 'kn'
               ? 'ರಾಯಚೂರು ನಾಗರಿಕ ಸೇವೆಗಳ ದತ್ತಾಂಶವನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...'
               : 'Loading Raichur City Civic Services records from local browser storage...'}

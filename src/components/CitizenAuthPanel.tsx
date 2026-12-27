@@ -116,7 +116,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
 
     return (
       <div className="mx-auto max-w-4xl space-y-6">
-        <section className="rounded-2xl border border-[#cfc3aa] bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-2xl border border-white/75 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#efe7d6] pb-4">
             <div className="flex items-center gap-3.5">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0f5132] text-white">
@@ -161,17 +161,17 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
           </div>
 
           <div className="mt-4 flex flex-wrap gap-3 text-xs text-[#4b5a53]">
-            <span className="rounded-lg bg-[#faf6ee] px-3 py-1.5 border border-[#e2d8c5]">
+            <span className="rounded-lg bg-white/65 px-3 py-1.5 border border-[#e2d8c5]">
               SMS Default: <strong>{loggedInCitizen.defaultSmsConsent ? 'Opted In' : 'Off'}</strong>
             </span>
-            <span className="rounded-lg bg-[#faf6ee] px-3 py-1.5 border border-[#e2d8c5]">
+            <span className="rounded-lg bg-white/65 px-3 py-1.5 border border-[#e2d8c5]">
               WhatsApp Default:{' '}
               <strong>{loggedInCitizen.defaultWhatsappConsent ? 'Opted In' : 'Off'}</strong>
             </span>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-2xl border border-white/75 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] sm:p-6">
           <h3 className="text-base font-extrabold text-[#0f5132]">
             {lang === 'kn' ? 'ನನ್ನ ಸಲ್ಲಿಸಿದ ದೂರುಗಳು' : 'My Submitted Civic Reports'} ({myReports.length})
           </h3>
@@ -186,7 +186,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
               {myReports.map((cmp) => (
                 <div
                   key={cmp.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e2d8c5] bg-white/60 p-3.5 text-xs"
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -218,7 +218,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div className="rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm sm:p-6">
+      <div className="rounded-2xl border border-white/75 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efe7d6] pb-4">
           <div>
             <h2 className="text-xl font-extrabold text-[#0f5132]">
@@ -232,7 +232,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
                 : 'Register or sign in to auto-fill contact details on new reports and access all your submissions.'}
             </p>
           </div>
-          <div className="inline-flex rounded-xl border border-[#cfc3aa] bg-[#faf6ee] p-1">
+          <div className="inline-flex rounded-xl border border-[#cfc3aa] bg-white/60 p-1">
             <button
               type="button"
               onClick={() => {
@@ -314,7 +314,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
             </button>
 
             {/* Demo Citizen Quick Sign-In Helper */}
-            <details className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3 text-xs">
+            <details className="rounded-xl border border-[#e2d8c5] bg-white/60 p-3 text-xs">
               <summary className="cursor-pointer font-bold text-[#5c3d04]">
                 {lang === 'kn'
                   ? 'ಡೆಮೋ ಪರೀಕ್ಷೆ: ಮಾದರಿ ನಾಗರಿಕ ಖಾತೆಗಳು (ಪಾಸ್‌ವರ್ಡ್: Citizen@123)'
@@ -441,7 +441,7 @@ export const CitizenAuthPanel: React.FC<CitizenAuthPanelProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3 text-xs">
+            <div className="space-y-2 rounded-xl border border-[#e2d8c5] bg-white/60 p-3 text-xs">
               <label className="flex items-center gap-2 font-semibold text-[#17211d]">
                 <input
                   type="checkbox"

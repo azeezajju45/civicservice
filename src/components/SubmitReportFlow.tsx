@@ -441,7 +441,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
       officers
     );
     return (
-      <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-emerald-300 bg-white p-6 shadow-sm">
+      <div className="mx-auto max-w-2xl space-y-5 rounded-3xl border border-emerald-300/80 bg-white/68 p-6 shadow-sm backdrop-blur-[2px]">
         <div className="flex flex-col items-center gap-3 border-b border-[#efe7d6] pb-5 text-center">
           <img
             src="/assets/raichur-city-seal.png"
@@ -511,7 +511,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       {/* Simple 3-step Progress Header */}
-      <div className="rounded-2xl border border-[#ddd2bc] bg-white p-4 shadow-xs sm:p-5">
+      <div className="rounded-2xl border border-white/75 bg-white/65 p-4 shadow-xs backdrop-blur-[2px] sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-extrabold text-[#0f5132] sm:text-xl">
             {lang === 'kn' ? 'ಸಮಸ್ಯೆ ವರದಿ ಮಾಡಿ' : 'Report an Issue'}
@@ -542,7 +542,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
                     ? 'border-[#0f5132] bg-[#0f5132] text-white'
                     : done
                     ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                    : 'border-[#e4dac6] bg-[#faf6ee] text-[#6d7c74]'
+                    : 'border-white/70 bg-white/55 text-[#6d7c74]'
                 }`}
               >
                 {lbl}
@@ -564,7 +564,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
 
       {/* STEP 1: SERVICE + ISSUE */}
       {step === 1 && (
-        <div className="space-y-5 rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-xs sm:p-6">
+        <div className="space-y-5 rounded-2xl border border-white/75 bg-white/65 p-5 shadow-xs backdrop-blur-[2px] sm:p-6">
           <div>
             <label className="block text-sm font-bold text-[#17211d]">
               {lang === 'kn' ? 'ಸೇವೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ' : 'Pick a Service'}
@@ -580,7 +580,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
                     className={`flex items-center gap-2 rounded-xl border p-2.5 text-left transition ${
                       selected
                         ? 'border-[#0f5132] bg-[#e8f3ed] ring-2 ring-[#0f5132]/25'
-                        : 'border-[#ddd2bc] bg-white hover:bg-[#faf6ee]'
+                        : 'border-white/70 bg-white/60 hover:bg-white/85'
                     }`}
                   >
                     <div
@@ -648,7 +648,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
                   className={`rounded-xl border py-2 text-xs font-bold transition ${
                     priority === opt.value
                       ? 'border-[#0f5132] bg-[#0f5132] text-white'
-                      : 'border-[#cfc3aa] bg-[#faf6ee] text-[#17211d] hover:bg-[#e8f3ed]'
+                      : 'border-[#cfc3aa]/80 bg-white/60 text-[#17211d] hover:bg-[#e8f3ed]'
                   }`}
                 >
                   {lang === 'kn' ? opt.labelKn : opt.labelEn}
@@ -661,7 +661,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
 
       {/* STEP 2: PHOTO + MAP SPOT */}
       {step === 2 && (
-        <div className="space-y-5 rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-xs sm:p-6">
+        <div className="space-y-5 rounded-2xl border border-white/75 bg-white/65 p-5 shadow-xs backdrop-blur-[2px] sm:p-6">
           {/* Clean Photo Upload */}
           <div className="space-y-3">
             <div>
@@ -675,7 +675,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
               </p>
             </div>
 
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#0f5132]/40 bg-[#faf6ee] p-5 text-center transition hover:border-[#0f5132] hover:bg-[#e8f3ed]/40">
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#0f5132]/40 bg-white/55 p-5 text-center transition hover:border-[#0f5132] hover:bg-[#e8f3ed]/50">
               <Upload className="h-7 w-7 text-[#0f5132]" />
               <span className="mt-2 text-sm font-bold text-[#0f5132]">
                 {isProcessingPhotos
@@ -699,7 +699,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
             </label>
 
             {/* Quiet collapsible desktop test helper */}
-            <details className="rounded-xl border border-[#e6dcc8] bg-[#faf6ee] px-3 py-2 text-xs">
+            <details className="rounded-xl border border-[#e6dcc8] bg-white/55 px-3 py-2 text-xs">
               <summary className="cursor-pointer font-semibold text-[#5e6d65]">
                 {lang === 'kn'
                   ? 'ಡೆಸ್ಕ್‌ಟಾಪ್ ಪರೀಕ್ಷೆ: ಮಾದರಿ GPS ಫೋಟೋ ಬಳಸಿ'
@@ -728,7 +728,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
                 {photos.map((photo) => (
                   <div
                     key={photo.id}
-                    className="flex items-center gap-3 rounded-xl border border-[#ddd2bc] bg-white p-2"
+                    className="flex items-center gap-3 rounded-xl border border-[#ddd2bc] bg-white/75 p-2"
                   >
                     <img
                       src={photo.dataUrl}
@@ -834,7 +834,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
               <button
                 type="button"
                 onClick={requestDeviceLocationFallback}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#cfc3aa] bg-[#faf6ee] px-3 py-1.5 text-xs font-bold text-[#0f5132] hover:bg-[#e8f3ed]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#cfc3aa] bg-white/70 px-3 py-1.5 text-xs font-bold text-[#0f5132] hover:bg-[#e8f3ed]"
               >
                 <Locate className="h-3.5 w-3.5" />
                 <span>{lang === 'kn' ? 'ನನ್ನ ಸ್ಥಳ ಬಳಸಿ' : 'Use My Location'}</span>
@@ -933,7 +933,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
 
       {/* STEP 3: CONTACT + REVIEW SUMMARY + SUBMIT */}
       {step === 3 && (
-        <div className="space-y-5 rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-xs sm:p-6">
+        <div className="space-y-5 rounded-2xl border border-white/75 bg-white/65 p-5 shadow-xs backdrop-blur-[2px] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-extrabold text-[#17211d]">
               {lang === 'kn' ? 'ನಿಮ್ಮ ಸಂಪರ್ಕ ಮತ್ತು ದೃಢೀಕರಣ' : 'Your Contact & Quick Review'}
@@ -986,7 +986,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
           </div>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3 text-xs font-semibold text-[#17211d]">
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#e2d8c5] bg-white/60 p-3 text-xs font-semibold text-[#17211d]">
               <input
                 type="checkbox"
                 checked={smsConsent}
@@ -999,7 +999,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
               </span>
             </label>
 
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3 text-xs font-semibold text-[#17211d]">
+            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#e2d8c5] bg-white/60 p-3 text-xs font-semibold text-[#17211d]">
               <input
                 type="checkbox"
                 checked={whatsappConsent}
@@ -1016,7 +1016,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
           </div>
 
           {/* Clean Review Summary right before Submit */}
-          <div className="rounded-xl border border-[#d9ceb8] bg-[#faf6ee] p-4 text-xs space-y-1.5">
+          <div className="rounded-xl border border-[#d9ceb8] bg-white/60 p-4 text-xs space-y-1.5">
             <p className="font-extrabold uppercase tracking-wider text-[#5e6d65]">
               {lang === 'kn' ? 'ದೂರಿನ ಸಾರಾಂಶ' : 'Quick Review'}
             </p>
@@ -1045,7 +1045,7 @@ export const SubmitReportFlow: React.FC<SubmitReportFlowProps> = ({
             if (step === 1) onBackHome();
             else setStep((s) => (s - 1) as 1 | 2 | 3);
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#cfc3aa] bg-white px-4 py-2.5 text-sm font-semibold text-[#17211d] hover:bg-[#faf6ee]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#cfc3aa] bg-white/75 px-4 py-2.5 text-sm font-semibold text-[#17211d] hover:bg-white"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>{step === 1 ? t.navHome : lang === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</span>

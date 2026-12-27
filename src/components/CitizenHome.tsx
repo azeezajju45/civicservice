@@ -51,7 +51,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       {/* Clean, welcoming Hero Card */}
-      <section className="rounded-3xl border border-[#d9ceb8] bg-white p-6 shadow-sm sm:p-8">
+      <section className="rounded-3xl border border-white/70 bg-white/62 p-6 shadow-sm backdrop-blur-[2px] sm:p-8">
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div className="flex items-start gap-4 sm:items-center">
             <img
@@ -90,7 +90,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
             <button
               type="button"
               onClick={() => onQuickTrack()}
-              className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#0f5132]/25 bg-[#faf6ee] px-5 py-3.5 text-base font-bold text-[#0f5132] transition hover:bg-[#e8f3ed]"
+              className="inline-flex items-center gap-2 rounded-2xl border-2 border-[#0f5132]/25 bg-white/70 px-5 py-3.5 text-base font-bold text-[#0f5132] transition hover:bg-[#e8f3ed]/90"
             >
               <FileSearch className="h-5 w-5" />
               <span>{t.ctaTrack}</span>
@@ -109,7 +109,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
               value={quickTrackId}
               onChange={(e) => setQuickTrackId(e.target.value)}
               placeholder={lang === 'kn' ? 'ಟ್ರ್ಯಾಕಿಂಗ್ ಸಂಖ್ಯೆ...' : 'Have a Tracking #?'}
-              className="w-44 rounded-xl border border-[#cfc3aa] bg-[#faf6ee] px-3 py-2.5 text-xs font-semibold text-[#17211d] placeholder:text-[#7c8a82] focus:border-[#0f5132] focus:bg-white focus:outline-none sm:w-48"
+              className="w-44 rounded-xl border border-[#cfc3aa] bg-white/85 px-3 py-2.5 text-xs font-semibold text-[#17211d] placeholder:text-[#7c8a82] focus:border-[#0f5132] focus:bg-white focus:outline-none sm:w-48"
             />
             <button
               type="submit"
@@ -123,7 +123,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
 
       {/* Signed-in Citizen's Personal SMS / WhatsApp Alerts */}
       {loggedInCitizen && myRecentAlerts.length > 0 && (
-        <section className="rounded-2xl border border-[#0f5132]/30 bg-[#e8f3ed]/55 p-4 shadow-xs sm:p-5">
+        <section className="rounded-2xl border border-[#0f5132]/30 bg-[#e8f3ed]/50 p-4 shadow-xs backdrop-blur-[2px] sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="inline-flex items-center gap-2 text-sm font-extrabold text-[#0f5132] sm:text-base">
               <Bell className="h-4 w-4" />
@@ -138,13 +138,13 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
             {myRecentAlerts.map((n) => (
               <div
                 key={n.id}
-                className="flex flex-col gap-1.5 rounded-xl border border-[#d6e7dd] bg-white px-3 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-1.5 rounded-xl border border-[#d6e7dd] bg-white/70 px-3 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
                   <span className="font-bold text-[#0f5132]">
                     {n.channel} · {n.trackingNumber}
                   </span>
-                  <span className="ml-2 rounded bg-[#faf6ee] px-1.5 py-0.5 text-[10px] font-bold text-[#5c3d04]">
+                  <span className="ml-2 rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-bold text-[#5c3d04]">
                     {n.deliveryStatus === 'gateway_sent'
                       ? 'Sent to Phone'
                       : n.deliveryStatus === 'gateway_failed'
@@ -183,7 +183,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
               key={cat.id}
               type="button"
               onClick={() => onStartReport(cat.id)}
-              className="group flex items-center gap-3 rounded-2xl border border-[#ddd2bc] bg-white p-3.5 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-[#0f5132] hover:shadow-md sm:p-4"
+              className="group flex items-center gap-3 rounded-2xl border border-white/70 bg-white/62 p-3.5 text-left shadow-xs backdrop-blur-[2px] transition hover:-translate-y-0.5 hover:border-[#0f5132] hover:bg-white/85 hover:shadow-md sm:p-4"
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e8f3ed] text-[#0f5132] transition group-hover:bg-[#0f5132] group-hover:text-white">
                 <ServiceCategoryIcon iconName={cat.iconName} className="h-5 w-5" />
@@ -201,7 +201,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
 
       {/* Clean 3-Step Strip */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="flex items-start gap-3 rounded-2xl border border-[#e2d8c5] bg-white p-4">
+        <div className="flex items-start gap-3 rounded-2xl border border-white/70 bg-white/62 p-4 backdrop-blur-[2px]">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0f5132] text-white">
             <Camera className="h-4 w-4" />
           </div>
@@ -211,7 +211,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
           </div>
         </div>
 
-        <div className="flex items-start gap-3 rounded-2xl border border-[#e2d8c5] bg-white p-4">
+        <div className="flex items-start gap-3 rounded-2xl border border-white/70 bg-white/62 p-4 backdrop-blur-[2px]">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#c6922c] text-[#17211d]">
             <MapPin className="h-4 w-4" />
           </div>
@@ -221,7 +221,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
           </div>
         </div>
 
-        <div className="flex items-start gap-3 rounded-2xl border border-[#e2d8c5] bg-white p-4">
+        <div className="flex items-start gap-3 rounded-2xl border border-white/70 bg-white/62 p-4 backdrop-blur-[2px]">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#7f1d1d] text-white">
             <BellRing className="h-4 w-4" />
           </div>
@@ -250,7 +250,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
             return (
               <article
                 key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#ddd2bc] bg-white p-4 shadow-xs"
+                className="flex flex-col justify-between rounded-2xl border border-white/70 bg-white/62 p-4 shadow-xs backdrop-blur-[2px]"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">

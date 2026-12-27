@@ -414,7 +414,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Staff Role Switcher & RBAC Identity Header */}
-      <section className="rounded-2xl border border-[#cfc3aa] bg-gradient-to-r from-[#17211d] via-[#1b2e26] to-[#0f5132] p-5 text-white shadow-md">
+      <section className="rounded-2xl border border-white/40 bg-gradient-to-r from-[#17211d]/88 via-[#1b2e26]/84 to-[#0f5132]/84 p-5 text-white shadow-md backdrop-blur-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -493,7 +493,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
               subTab === 'workbench'
                 ? 'bg-[#0f5132] text-white shadow-sm'
-                : 'border border-[#d9ceb8] bg-white text-[#17211d] hover:bg-[#faf6ee]'
+                : 'border border-white/75 bg-white/70 text-[#17211d] hover:bg-white/90'
             }`}
           >
             <List className="h-4 w-4" />
@@ -506,7 +506,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
               subTab === 'notifications'
                 ? 'bg-[#0f5132] text-white shadow-sm'
-                : 'border border-[#d9ceb8] bg-white text-[#17211d] hover:bg-[#faf6ee]'
+                : 'border border-white/75 bg-white/70 text-[#17211d] hover:bg-white/90'
             }`}
           >
             <Bell className="h-4 w-4" />
@@ -529,7 +529,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
             className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
               subTab === 'sla'
                 ? 'bg-[#0f5132] text-white shadow-sm'
-                : 'border border-[#d9ceb8] bg-white text-[#17211d] hover:bg-[#faf6ee]'
+                : 'border border-white/75 bg-white/70 text-[#17211d] hover:bg-white/90'
             }`}
           >
             <Settings2 className="h-4 w-4" />
@@ -545,7 +545,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition sm:text-sm ${
                 subTab === 'staff'
                   ? 'bg-[#0f5132] text-white shadow-sm'
-                  : 'border border-[#d9ceb8] bg-white text-[#17211d] hover:bg-[#faf6ee]'
+                  : 'border border-white/75 bg-white/70 text-[#17211d] hover:bg-white/90'
               }`}
             >
               <Users className="h-4 w-4" />
@@ -698,7 +698,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
       {subTab === 'workbench' && (
         <div className="space-y-4">
           {/* Clean Search & Filter Bar */}
-          <div className="rounded-2xl border border-[#ddd2bc] bg-white p-4 shadow-sm space-y-3">
+          <div className="rounded-2xl border border-white/75 bg-white/65 p-4 shadow-sm backdrop-blur-[2px] space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="relative min-w-[220px] flex-1">
                 <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#6d7c74]" />
@@ -711,7 +711,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       ? 'ಟ್ರ್ಯಾಕಿಂಗ್ #, ಗುರುತು ಅಥವಾ ನಾಗರಿಕ ಹೆಸರು...'
                       : 'Search tracking #, landmark, or citizen...'
                   }
-                  className="w-full rounded-xl border border-[#cfc3aa] bg-[#faf6ee] py-2 pl-9 pr-3 text-xs font-medium focus:border-[#0f5132] focus:bg-white focus:outline-none sm:text-sm"
+                  className="w-full rounded-xl border border-[#cfc3aa] bg-white/85 py-2 pl-9 pr-3 text-xs font-medium focus:border-[#0f5132] focus:bg-white focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -733,13 +733,13 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowMoreFilters((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#cfc3aa] bg-[#faf6ee] px-3 py-2 text-xs font-bold text-[#17211d] hover:bg-[#f2ead9]"
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#cfc3aa] bg-white/70 px-3 py-2 text-xs font-bold text-[#17211d] hover:bg-white/90"
                 >
                   <Filter className="h-3.5 w-3.5" />
                   <span>{showMoreFilters ? 'Hide Filters' : 'More Filters'}</span>
                 </button>
 
-                <div className="inline-flex rounded-xl border border-[#cfc3aa] bg-[#faf6ee] p-1">
+                <div className="inline-flex rounded-xl border border-[#cfc3aa] bg-white/65 p-1">
                   <button
                     type="button"
                     onClick={() => setViewMode('list')}
@@ -858,7 +858,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
             {/* Left: List or Map */}
             <div className="space-y-3 lg:col-span-5">
               {viewMode === 'map' ? (
-                <div className="rounded-2xl border border-[#ddd2bc] bg-white p-3 shadow-sm">
+                <div className="rounded-2xl border border-white/75 bg-white/65 p-3 shadow-sm backdrop-blur-[2px]">
                   <RaichurMap
                     mode="overview"
                     lang={lang}
@@ -878,7 +878,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                   </div>
 
                   {filteredComplaints.length === 0 ? (
-                    <div className="rounded-2xl border border-[#ddd2bc] bg-white p-8 text-center text-sm text-[#5e6d65]">
+                    <div className="rounded-2xl border border-white/75 bg-white/65 p-8 text-center text-sm backdrop-blur-[2px] text-[#5e6d65]">
                       {lang === 'kn'
                         ? 'ಈ ಫಿಲ್ಟರ್‌ಗಳಿಗೆ ಯಾವುದೇ ದೂರುಗಳು ಕಂಡುಬಂದಿಲ್ಲ.'
                         : 'No complaints match the current filters for your role.'}
@@ -904,7 +904,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                               ? 'border-[#0f5132] bg-[#e8f3ed]/60 ring-2 ring-[#0f5132]/25'
                               : overdue
                               ? 'border-red-300 bg-red-50/40 hover:border-red-400'
-                              : 'border-[#ddd2bc] bg-white hover:border-[#0f5132]/50'
+                              : 'border-white/75 bg-white/68 backdrop-blur-[1px] hover:border-[#0f5132]/50 hover:bg-white/85'
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -944,7 +944,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
             {/* Right: Selected Complaint Full Detail & Controls */}
             <div className="lg:col-span-7">
               {selectedComplaint ? (
-                <div className="space-y-5 rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm">
+                <div className="space-y-5 rounded-2xl border border-white/75 bg-white/68 p-5 shadow-sm backdrop-blur-[2px]">
                   {/* Top Summary */}
                   <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#efe7d6] pb-4">
                     <div>
@@ -968,7 +968,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
 
                   {/* Private Citizen Contact + Location Metadata */}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3.5 text-xs space-y-1">
+                    <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3.5 text-xs space-y-1">
                       <p className="font-bold uppercase tracking-wider text-[#7f1d1d]">
                         {lang === 'kn' ? 'ನಾಗರಿಕ ಸಂಪರ್ಕ (ಸಿಬ್ಬಂದಿಗೆ ಮಾತ್ರ)' : 'Citizen Contact (Staff-Only)'}
                       </p>
@@ -988,7 +988,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3.5 text-xs space-y-1.5">
+                    <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3.5 text-xs space-y-1.5">
                       <p className="font-bold uppercase tracking-wider text-[#5e6d65]">
                         {lang === 'kn' ? 'ಸ್ಥಳ ಮತ್ತು ಗಡುವು' : 'Location & SLA Deadlines'}
                       </p>
@@ -1015,7 +1015,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       selectedComplaintId={selectedComplaint.id}
                       heightClass="h-44"
                     />
-                    <div className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3 text-xs">
+                    <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3 text-xs">
                       <p className="font-bold text-[#17211d]">
                         {lang === 'kn' ? 'ಲಗತ್ತಿಸಿದ ಫೋಟೋಗಳು' : 'Attached Citizen Photos'} (
                         {selectedComplaint.photos.length})
@@ -1167,7 +1167,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                   </div>
 
                   {/* Assignment / Reassignment Control */}
-                  <div className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-4 space-y-2.5">
+                  <div className="rounded-xl border border-[#e2d8c5] bg-white/55 p-4 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="inline-flex items-center gap-1.5 font-extrabold text-[#17211d]">
                         <UserCheck className="h-4 w-4 text-[#0f5132]" />
@@ -1294,7 +1294,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
 
                   {/* Full Staff Audit Timeline + Per-Ticket Notification Log */}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="rounded-xl border border-[#e2d8c5] bg-white p-3.5">
+                    <div className="rounded-xl border border-[#e2d8c5] bg-white/70 p-3.5">
                       <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0f5132]">
                         {lang === 'kn' ? 'ಸಂಪೂರ್ಣ ಲೆಕ್ಕಪರಿಶೋಧನಾ ಕಾಲಾನುಕ್ರಮ' : 'Full Audit Timeline'}
                       </h4>
@@ -1319,7 +1319,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       </ol>
                     </div>
 
-                    <div className="rounded-xl border border-[#e2d8c5] bg-white p-3.5">
+                    <div className="rounded-xl border border-[#e2d8c5] bg-white/70 p-3.5">
                       <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#0f5132]">
                         {lang === 'kn' ? 'ಈ ದೂರಿನ ಅಧಿಸೂಚನೆ ಇತಿಹಾಸ' : 'Ticket Notification History'}
                       </h4>
@@ -1329,7 +1329,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                           .map((n) => (
                             <div
                               key={n.id}
-                              className="rounded-lg border border-[#ebe3d3] bg-[#faf6ee] p-2"
+                              className="rounded-lg border border-[#ebe3d3] bg-white/60 p-2"
                             >
                               <div className="flex items-center justify-between font-bold">
                                 <span>
@@ -1357,7 +1357,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                   </div>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-[#ddd2bc] bg-white p-12 text-center text-sm text-[#5e6d65]">
+                <div className="rounded-2xl border border-white/75 bg-white/65 p-12 text-center text-sm backdrop-blur-[2px] text-[#5e6d65]">
                   {lang === 'kn'
                     ? 'ವಿವರಗಳನ್ನು ವೀಕ್ಷಿಸಲು ಎಡಭಾಗದಿಂದ ದೂರನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
                     : 'Select a complaint from the list or map to manage details.'}
@@ -1459,7 +1459,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
           </div>
 
           {/* Notification Filters */}
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#ddd2bc] bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/75 bg-white/65 p-4 shadow-sm backdrop-blur-[2px]">
             <input
               type="text"
               value={notifSearch}
@@ -1495,7 +1495,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
             {filteredNotifications.map((n) => (
               <div
                 key={n.id}
-                className={`rounded-xl border bg-white p-4 shadow-xs text-xs ${
+                className={`rounded-xl border bg-white/68 backdrop-blur-[1px] p-4 shadow-xs text-xs ${
                   n.deliveryStatus === 'simulated_failed' || n.deliveryStatus === 'gateway_failed'
                     ? 'border-red-300 bg-red-50/40'
                     : n.deliveryStatus === 'gateway_sent'
@@ -1622,7 +1622,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
       {subTab === 'sla' && (
         <div className="space-y-6">
           {/* Escalation Ladder & Simulation Box */}
-          <div className="rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-white/75 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-extrabold text-[#0f5132]">
@@ -1675,7 +1675,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
               {([0, 1, 2, 3] as const).map((lvl) => (
                 <div
                   key={lvl}
-                  className="rounded-xl border border-[#e2d8c5] bg-[#faf6ee] p-3 text-xs"
+                  className="rounded-xl border border-[#e2d8c5] bg-white/55 p-3 text-xs"
                 >
                   <p className="font-bold text-[#7f1d1d]">
                     {lang === 'kn' ? ESCALATION_LABELS[lvl].kn : ESCALATION_LABELS[lvl].en}
@@ -1695,7 +1695,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
           </div>
 
           {/* SLA Rule Matrix Table */}
-          <div className="rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm space-y-4">
+          <div className="rounded-2xl border border-white/75 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-extrabold text-[#0f5132]">
@@ -1726,7 +1726,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
             <div className="overflow-x-auto">
               <table className="min-w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#d9ceb8] bg-[#faf6ee] text-[#17211d]">
+                  <tr className="border-b border-[#d9ceb8] bg-white/65 text-[#17211d]">
                     <th className="p-2.5 font-bold">Service Category</th>
                     <th className="p-2.5 font-bold">Priority</th>
                     <th className="p-2.5 font-bold">Response SLA (hrs)</th>
@@ -1785,7 +1785,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
 
       {/* SUBTAB 4: REGISTERED STAFF ROSTER & ACCOUNT STATUS */}
       {subTab === 'staff' && (
-        <div className="rounded-2xl border border-[#ddd2bc] bg-white p-5 shadow-sm space-y-4">
+        <div className="rounded-2xl border border-white/75 bg-white/65 p-5 shadow-sm backdrop-blur-[2px] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-base font-extrabold text-[#0f5132]">
