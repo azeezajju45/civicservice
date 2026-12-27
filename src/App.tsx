@@ -105,23 +105,35 @@ export function App() {
 
   return (
     <div
-      className={`relative flex min-h-screen flex-col ${
-        isAuthenticated ? 'bg-white' : 'bg-[#faf6ee]'
-      } ${lang === 'kn' ? 'font-kannada' : ''}`}
+      className={`relative flex min-h-screen flex-col bg-white ${
+        lang === 'kn' ? 'font-kannada' : ''
+      }`}
     >
-      {/* Light-theme Raichur landmark background shown only after login */}
-      {isAuthenticated && (
+      {/* Light-theme landmark backgrounds: Raichur Fort on login page, Elephant statue after login */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-white"
+      >
         <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-white"
-        >
-          <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-[0.82] brightness-[1.03] contrast-[1.05] saturate-[1.05]"
-            style={{ backgroundImage: "url('/assets/raichur-landmark-bg.jpg')" }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/15 via-transparent to-white/15" />
-        </div>
-      )}
+          className={`absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-500 ${
+            isAuthenticated
+              ? 'opacity-[0.82] brightness-[1.03] contrast-[1.05] saturate-[1.05]'
+              : 'opacity-[0.74] brightness-[1.06] contrast-[1.03] saturate-[1.02]'
+          }`}
+          style={{
+            backgroundImage: isAuthenticated
+              ? "url('/assets/raichur-landmark-bg.jpg')"
+              : "url('/assets/raichur-fort-bg.jpg')",
+          }}
+        />
+        <div
+          className={`absolute inset-0 bg-gradient-to-b ${
+            isAuthenticated
+              ? 'from-white/15 via-transparent to-white/15'
+              : 'from-white/25 via-white/10 to-white/25'
+          }`}
+        />
+      </div>
 
       <CivicHeader
         activeView={view}

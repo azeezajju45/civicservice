@@ -53,13 +53,7 @@ export const CivicHeader: React.FC<HeaderProps> = ({
   ];
 
   return (
-    <header
-      className={`sticky top-0 z-40 border-b shadow-sm ${
-        isAuthenticated
-          ? 'border-white/60 bg-white/65 backdrop-blur-md'
-          : 'border-[#d9ceb8] bg-white'
-      }`}
-    >
+    <header className="sticky top-0 z-40 border-b border-white/60 bg-white/68 backdrop-blur-md shadow-sm">
       {/* Compact civic top bar */}
       <div className="bg-[#7f1d1d] text-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-1.5 text-xs sm:px-6">
@@ -80,13 +74,7 @@ export const CivicHeader: React.FC<HeaderProps> = ({
       </div>
 
       {/* Main Header with Raichur City Corporation Seal */}
-      <div
-        className={
-          isAuthenticated
-            ? 'border-b border-[#c6922c]/30 bg-white/40'
-            : 'border-b-2 border-[#c6922c]/40 bg-[#faf6ee]'
-        }
-      >
+      <div className="border-b border-[#c6922c]/30 bg-white/45">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-3 py-3 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <button
