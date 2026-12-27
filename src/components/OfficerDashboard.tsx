@@ -1430,7 +1430,10 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({
                       </p>
                       <ul className="mt-1 list-disc pl-4 space-y-0.5 font-mono">
                         <li>
-                          SMS (Twilio): <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_FROM_NUMBER</code> (or <code>SMS_WEBHOOK_URL</code>)
+                          SMS (India 1-key — Fast2SMS): <code>FAST2SMS_API_KEY</code>
+                        </li>
+                        <li>
+                          SMS (1-key — Textbelt): <code>TEXTBELT_API_KEY</code> (or Twilio: <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, <code>TWILIO_FROM_NUMBER</code>)
                         </li>
                         <li>
                           WhatsApp (Meta Cloud API): <code>WHATSAPP_ACCESS_TOKEN</code>, <code>WHATSAPP_PHONE_NUMBER_ID</code> (or <code>TWILIO_WHATSAPP_FROM</code> / <code>WHATSAPP_WEBHOOK_URL</code>)

@@ -36,14 +36,22 @@ function toE164IndianPhone(raw: string): string {
   return `+${digits}`;
 }
 
+function toLast10Digits(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
 function detectGatewayConfig(env: Record<string, string | undefined>) {
   const hasTwilioCore = Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN);
-  const smsProvider =
-    hasTwilioCore && env.TWILIO_FROM_NUMBER
-      ? 'twilio_sms'
-      : env.SMS_WEBHOOK_URL
-      ? 'custom_sms_webhook'
-      : null;
+  const smsProvider = env.FAST2SMS_API_KEY
+    ? 'fast2sms'
+    : env.TEXTBELT_API_KEY
+    ? 'textbelt'
+    : hasTwilioCore && env.TWILIO_FROM_NUMBER
+    ? 'twilio_sms'
+    : env.SMS_WEBHOOK_URL
+    ? 'custom_sms_webhook'
+    : null;
 
   const whatsappProvider =
     env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID
@@ -146,6 +154,66 @@ async function sendViaMetaWhatsApp(params: {
   return { ok: true, id: data.messages?.[0]?.id };
 }
 
+async function sendViaFast2Sms(params: {
+  apiKey: string;
+  to10Digits: string;
+  message: string;
+  route?: string;
+}): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+    method: 'POST',
+    headers: {
+      authorization: params.apiKey,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      route: params.route || 'q',
+      message: params.message.slice(0, 480),
+      language: 'english',
+      flash: 0,
+      numbers: params.to10Digits,
+    }),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    return?: boolean;
+    request_id?: string;
+    message?: string | string[];
+  };
+  if (!res.ok || data.return === false) {
+    const errText = Array.isArray(data.message)
+      ? data.message.join(', ')
+      : data.message ?? `Fast2SMS HTTP ${res.status}`;
+    return { ok: false, error: errText };
+  }
+  return { ok: true, id: data.request_id };
+}
+
+async function sendViaTextbelt(params: {
+  apiKey: string;
+  toE164: string;
+  message: string;
+}): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const form = new URLSearchParams({
+    phone: params.toE164,
+    message: params.message.slice(0, 480),
+    key: params.apiKey,
+  });
+  const res = await fetch('https://textbelt.com/text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: form.toString(),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    success?: boolean;
+    textId?: string;
+    error?: string;
+  };
+  if (!res.ok || !data.success) {
+    return { ok: false, error: data.error ?? `Textbelt HTTP ${res.status}` };
+  }
+  return { ok: true, id: data.textId };
+}
+
 async function sendViaWebhook(params: {
   url: string;
   bearerToken?: string;
@@ -203,7 +271,36 @@ export async function POST(request: Request): Promise<Response> {
           continue;
         }
 
-        if (config.smsProvider === 'twilio_sms') {
+        if (config.smsProvider === 'fast2sms') {
+          const out = await sendViaFast2Sms({
+            apiKey: env.FAST2SMS_API_KEY!,
+            to10Digits: toLast10Digits(item.recipientPhone),
+            message: item.message,
+            route: env.FAST2SMS_ROUTE,
+          });
+          results.push({
+            id: item.id,
+            channel: 'SMS',
+            status: out.ok ? 'gateway_sent' : 'gateway_failed',
+            providerName: 'fast2sms',
+            providerMessageId: out.id,
+            error: out.error,
+          });
+        } else if (config.smsProvider === 'textbelt') {
+          const out = await sendViaTextbelt({
+            apiKey: env.TEXTBELT_API_KEY!,
+            toE164: e164,
+            message: item.message,
+          });
+          results.push({
+            id: item.id,
+            channel: 'SMS',
+            status: out.ok ? 'gateway_sent' : 'gateway_failed',
+            providerName: 'textbelt',
+            providerMessageId: out.id,
+            error: out.error,
+          });
+        } else if (config.smsProvider === 'twilio_sms') {
           const out = await sendViaTwilio({
             sid: env.TWILIO_ACCOUNT_SID!,
             token: env.TWILIO_AUTH_TOKEN!,

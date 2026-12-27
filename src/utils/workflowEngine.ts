@@ -42,6 +42,8 @@ export const GATEWAY_INTEGRATION_CONTRACT: ServerNotificationGatewayContract = {
   mode: 'prototype_simulated_log',
   endpointPath: '/api/notify',
   supportedSmsEnvVars: [
+    'FAST2SMS_API_KEY',
+    'TEXTBELT_API_KEY',
     'TWILIO_ACCOUNT_SID',
     'TWILIO_AUTH_TOKEN',
     'TWILIO_FROM_NUMBER',

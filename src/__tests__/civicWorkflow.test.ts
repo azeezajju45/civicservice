@@ -32,6 +32,7 @@ import {
   buildWhatsAppShareUrl,
   dispatchNotificationsViaGateway,
 } from '../utils/notificationDispatcher';
+import { GET as notifyGet, POST as notifyPost } from '../../api/notify';
 
 describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
   it('extracts embedded EXIF GPS from original JPEG before compression and flags conflicting multi-photo GPS', async () => {
@@ -476,5 +477,88 @@ describe('Raichur City Civic Services Workflow & EXIF Engine', () => {
     await civicStore.updateNotificationStatus(latestNotifs[0].id, 'mark_manual_sent');
     const afterManual = civicStore.getSnapshot().notifications.find((n) => n.id === latestNotifs[0].id)!;
     expect(afterManual.deliveryStatus).toBe('manual_dispatched');
+  });
+
+  it('supports 1-key Fast2SMS and Textbelt SMS dispatch in api/notify', async () => {
+    const procEnv = (
+      globalThis as unknown as { process: { env: Record<string, string | undefined> } }
+    ).process.env;
+    const prevFast2Sms = procEnv.FAST2SMS_API_KEY;
+    const prevTextbelt = procEnv.TEXTBELT_API_KEY;
+    const originalFetch = globalThis.fetch;
+
+    try {
+      procEnv.FAST2SMS_API_KEY = 'demo-fast2sms-key';
+      delete procEnv.TEXTBELT_API_KEY;
+
+      const statusRes = await notifyGet();
+      const statusJson = (await statusRes.json()) as {
+        smsConfigured: boolean;
+        smsProvider: string | null;
+      };
+      expect(statusJson.smsConfigured).toBe(true);
+      expect(statusJson.smsProvider).toBe('fast2sms');
+
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ return: true, request_id: 'f2s-123' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch;
+
+      const req = new Request('https://example.com/api/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          notifications: [
+            {
+              id: 'n-f2s',
+              channel: 'SMS',
+              recipientPhone: '+91 98450 11223',
+              message: 'Test update',
+            },
+          ],
+        }),
+      });
+      const res = await notifyPost(req);
+      const body = (await res.json()) as {
+        results: Array<{ status: string; providerName?: string; providerMessageId?: string }>;
+      };
+      expect(body.results[0].status).toBe('gateway_sent');
+      expect(body.results[0].providerName).toBe('fast2sms');
+      expect(body.results[0].providerMessageId).toBe('f2s-123');
+
+      // Test Textbelt fallback when Fast2SMS is unset
+      delete procEnv.FAST2SMS_API_KEY;
+      procEnv.TEXTBELT_API_KEY = 'textbelt';
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ success: true, textId: 'tb-999' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })) as typeof fetch;
+
+      const tbRes = await notifyPost(
+        new Request('https://example.com/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            notifications: [
+              { id: 'n-tb', channel: 'SMS', recipientPhone: '9845011223', message: 'Test TB' },
+            ],
+          }),
+        })
+      );
+      const tbBody = (await tbRes.json()) as {
+        results: Array<{ status: string; providerName?: string; providerMessageId?: string }>;
+      };
+      expect(tbBody.results[0].status).toBe('gateway_sent');
+      expect(tbBody.results[0].providerName).toBe('textbelt');
+      expect(tbBody.results[0].providerMessageId).toBe('tb-999');
+    } finally {
+      globalThis.fetch = originalFetch;
+      if (prevFast2Sms === undefined) delete procEnv.FAST2SMS_API_KEY;
+      else procEnv.FAST2SMS_API_KEY = prevFast2Sms;
+      if (prevTextbelt === undefined) delete procEnv.TEXTBELT_API_KEY;
+      else procEnv.TEXTBELT_API_KEY = prevTextbelt;
+    }
   });
 });

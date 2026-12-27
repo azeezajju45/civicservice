@@ -36,5 +36,7 @@ npm run build
   - Includes a Vercel Serverless API endpoint at `api/notify.ts` (`POST /api/notify` and `GET /api/notify`).
   - When deployed on Vercel without gateway environment variables, notifications are recorded locally in the browser as `prototype_simulated_log` entries and are **not** delivered to phones.
   - To enable real SMS & WhatsApp delivery on Vercel, add server-side Environment Variables (without `VITE_` prefix) in Vercel Project Settings and redeploy:
-    - **SMS (Twilio)**: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` (or `SMS_WEBHOOK_URL`)
-    - **WhatsApp (Meta Cloud API or Twilio)**: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` (optional `WHATSAPP_TEMPLATE_NAME`), or `TWILIO_WHATSAPP_FROM`, or `WHATSAPP_WEBHOOK_URL`
+    - **SMS (Fast2SMS India — 1 key):** `FAST2SMS_API_KEY` (no US phone number needed; uses Quick SMS route `q` by default)
+    - **SMS (Textbelt — 1 key):** `TEXTBELT_API_KEY`
+    - **SMS (Twilio or Webhook):** `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER` (or `SMS_WEBHOOK_URL`)
+    - **WhatsApp (Meta Cloud API or Twilio):** `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` (optional `WHATSAPP_TEMPLATE_NAME`), or `TWILIO_WHATSAPP_FROM`, or `WHATSAPP_WEBHOOK_URL`
